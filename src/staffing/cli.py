@@ -15,6 +15,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--mc", type=int, default=200, help="Monte Carlo replications")
     args = parser.parse_args(argv)
+    if args.mc <= 0:
+        parser.error("--mc must be a positive integer")
+    if args.days <= 0:
+        parser.error("--days must be a positive integer")
+    if args.seed < 0:
+        parser.error("--seed must be a non-negative integer")
 
     demand = generate_hourly_demand(args.days, seed=args.seed)
     schedule, opt = solve_staffing(demand)

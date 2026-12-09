@@ -116,3 +116,23 @@ def test_service_level_is_one_when_there_is_no_realized_demand() -> None:
 
     assert result["service_level"] == 1.0
     assert result["total_agents_hours"] == 3
+
+
+@pytest.mark.parametrize("days", [0, -1, 1.5, True])
+def test_demand_generator_rejects_invalid_day_count(days) -> None:
+    with pytest.raises(ValueError, match="days must be a positive integer"):
+        generate_hourly_demand(days=days)
+
+
+@pytest.mark.parametrize("seed", [-1, 1.5, True])
+def test_demand_generator_rejects_invalid_seed(seed) -> None:
+    with pytest.raises(ValueError, match="seed must be a non-negative integer"):
+        generate_hourly_demand(seed=seed)
+
+
+def test_cli_rejects_zero_monte_carlo_runs() -> None:
+    from staffing.cli import main
+
+    with pytest.raises(SystemExit) as error:
+        main(["--mc", "0"])
+    assert error.value.code == 2

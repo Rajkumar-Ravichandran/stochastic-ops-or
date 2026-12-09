@@ -11,6 +11,10 @@ def generate_hourly_demand(
     *,
     seed: int = 0,
 ) -> pd.DataFrame:
+    if isinstance(days, bool) or not isinstance(days, int) or days <= 0:
+        raise ValueError("days must be a positive integer")
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
     rng = np.random.default_rng(seed)
     rows: list[dict] = []
     for d in range(days):
@@ -23,6 +27,10 @@ def generate_hourly_demand(
 
 
 def simulate_realized(demand: pd.DataFrame, *, seed: int = 0) -> pd.DataFrame:
+    if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    if "expected_volume" not in demand.columns:
+        raise ValueError("demand must include an 'expected_volume' column")
     rng = np.random.default_rng(seed)
     out = demand.copy()
     out["realized_volume"] = rng.poisson(out["expected_volume"].astype(float))
