@@ -95,3 +95,24 @@ def test_service_simulation_rejects_invalid_agent_counts(value) -> None:
 
     with pytest.raises(ValueError, match="agents must contain finite non-negative integers"):
         simulate_service_level(schedule, realized)
+
+
+def test_service_level_is_weighted_by_realized_contacts_and_ignores_empty_hours() -> None:
+    schedule = pd.DataFrame({"agents": [0, 1, 0]})
+    realized = pd.DataFrame({"realized_volume": [100, 1, 0]})
+
+    result = simulate_service_level(schedule, realized)
+
+    assert result["service_level"] == pytest.approx(1 / 101)
+    assert result["total_shortfall"] == 100
+    assert result["total_agents_hours"] == 1
+
+
+def test_service_level_is_one_when_there_is_no_realized_demand() -> None:
+    schedule = pd.DataFrame({"agents": ["1", "2"]})
+    realized = pd.DataFrame({"realized_volume": [0, 0]})
+
+    result = simulate_service_level(schedule, realized)
+
+    assert result["service_level"] == 1.0
+    assert result["total_agents_hours"] == 3

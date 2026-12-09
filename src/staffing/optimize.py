@@ -78,6 +78,7 @@ def simulate_service_level(
     *,
     agents_per_contact: float = 0.08,
 ) -> dict:
+    """Return contact-weighted service level and total unserved volume."""
     if not isinstance(agents_per_contact, (int, float)) or isinstance(agents_per_contact, bool):
         raise TypeError("agents_per_contact must be a number")
     if not math.isfinite(agents_per_contact) or agents_per_contact <= 0:
@@ -110,9 +111,10 @@ def simulate_service_level(
     cap = agents * (1.0 / agents_per_contact)
     short = (realized["realized_volume"] - cap).clip(lower=0)
     met = realized["realized_volume"] - short
-    sl = float((met / realized["realized_volume"].clip(lower=1)).mean())
+    total_volume = float(realized["realized_volume"].sum())
+    sl = float(met.sum() / total_volume) if total_volume > 0 else 1.0
     return {
         "service_level": sl,
         "total_shortfall": float(short.sum()),
-        "total_agents_hours": int(schedule["agents"].sum()),
+        "total_agents_hours": int(agents.sum()),
     }
