@@ -86,3 +86,12 @@ def test_service_simulation_rejects_misaligned_rows() -> None:
 
     with pytest.raises(ValueError, match="matching indexes"):
         simulate_service_level(schedule, realized)
+
+
+@pytest.mark.parametrize("value", [-1, 1.5, np.nan, np.inf, "bad"])
+def test_service_simulation_rejects_invalid_agent_counts(value) -> None:
+    schedule = pd.DataFrame({"agents": [value]})
+    realized = pd.DataFrame({"realized_volume": [10]})
+
+    with pytest.raises(ValueError, match="agents must contain finite non-negative integers"):
+        simulate_service_level(schedule, realized)

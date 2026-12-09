@@ -90,6 +90,14 @@ def simulate_service_level(
         raise ValueError("schedule and realized rows must have matching indexes")
     if schedule.empty:
         raise ValueError("schedule must include at least one row")
+    agents = pd.to_numeric(schedule["agents"], errors="coerce")
+    if (
+        agents.isna().any()
+        or not np.isfinite(agents.to_numpy(dtype=float)).all()
+        or (agents < 0).any()
+        or (agents % 1 != 0).any()
+    ):
+        raise ValueError("agents must contain finite non-negative integers")
     volumes = pd.to_numeric(realized["realized_volume"], errors="coerce")
     if (
         volumes.isna().any()
@@ -99,7 +107,7 @@ def simulate_service_level(
         raise ValueError("realized_volume must contain finite non-negative numbers")
     realized = realized.copy()
     realized["realized_volume"] = volumes.astype(float)
-    cap = schedule["agents"] * (1.0 / agents_per_contact)
+    cap = agents * (1.0 / agents_per_contact)
     short = (realized["realized_volume"] - cap).clip(lower=0)
     met = realized["realized_volume"] - short
     sl = float((met / realized["realized_volume"].clip(lower=1)).mean())
