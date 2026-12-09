@@ -88,6 +88,14 @@ def test_service_simulation_rejects_misaligned_rows() -> None:
         simulate_service_level(schedule, realized)
 
 
+def test_service_simulation_rejects_misaligned_hours_after_index_reset() -> None:
+    schedule = pd.DataFrame({"day": [0, 0], "hour": [8, 9], "agents": [1, 0]})
+    realized = pd.DataFrame({"day": [0, 0], "hour": [9, 8], "realized_volume": [100, 1]})
+
+    with pytest.raises(ValueError, match="matching day/hour values"):
+        simulate_service_level(schedule, realized)
+
+
 @pytest.mark.parametrize("value", [-1, 1.5, np.nan, np.inf, "bad"])
 def test_service_simulation_rejects_invalid_agent_counts(value) -> None:
     schedule = pd.DataFrame({"agents": [value]})

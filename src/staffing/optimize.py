@@ -89,6 +89,14 @@ def simulate_service_level(
         raise ValueError("realized must include a 'realized_volume' column")
     if not schedule.index.equals(realized.index):
         raise ValueError("schedule and realized rows must have matching indexes")
+    key_columns = [column for column in ("day", "hour") if column in schedule or column in realized]
+    if any(column not in schedule or column not in realized for column in key_columns):
+        raise ValueError("schedule and realized rows must have matching day/hour columns")
+    if any(
+        not schedule[column].reset_index(drop=True).equals(realized[column].reset_index(drop=True))
+        for column in key_columns
+    ):
+        raise ValueError("schedule and realized rows must have matching day/hour values")
     if schedule.empty:
         raise ValueError("schedule must include at least one row")
     agents = pd.to_numeric(schedule["agents"], errors="coerce")
