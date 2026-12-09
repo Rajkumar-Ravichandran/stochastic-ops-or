@@ -31,7 +31,17 @@ def simulate_realized(demand: pd.DataFrame, *, seed: int = 0) -> pd.DataFrame:
         raise ValueError("seed must be a non-negative integer")
     if "expected_volume" not in demand.columns:
         raise ValueError("demand must include an 'expected_volume' column")
+    if demand.empty:
+        raise ValueError("demand must include at least one row")
+    expected = pd.to_numeric(demand["expected_volume"], errors="coerce")
+    if (
+        expected.isna().any()
+        or not np.isfinite(expected.to_numpy(dtype=float)).all()
+        or (expected < 0).any()
+    ):
+        raise ValueError("expected_volume must contain finite non-negative numbers")
     rng = np.random.default_rng(seed)
     out = demand.copy()
-    out["realized_volume"] = rng.poisson(out["expected_volume"].astype(float))
+    out["expected_volume"] = expected.astype(float)
+    out["realized_volume"] = rng.poisson(expected.astype(float))
     return out

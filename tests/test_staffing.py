@@ -130,6 +130,19 @@ def test_demand_generator_rejects_invalid_seed(seed) -> None:
         generate_hourly_demand(seed=seed)
 
 
+@pytest.mark.parametrize("value", [-1, np.nan, np.inf, "bad"])
+def test_realized_demand_rejects_invalid_expected_volume(value) -> None:
+    with pytest.raises(
+        ValueError, match="expected_volume must contain finite non-negative numbers"
+    ):
+        simulate_realized(pd.DataFrame({"expected_volume": [value]}), seed=4)
+
+
+def test_realized_demand_rejects_empty_input() -> None:
+    with pytest.raises(ValueError, match="demand must include at least one row"):
+        simulate_realized(pd.DataFrame({"expected_volume": []}))
+
+
 def test_cli_rejects_zero_monte_carlo_runs() -> None:
     from staffing.cli import main
 
