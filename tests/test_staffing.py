@@ -1,4 +1,6 @@
+import numpy as np
 import pandas as pd
+import pytest
 
 from staffing.demand import generate_hourly_demand, simulate_realized
 from staffing.optimize import simulate_service_level, solve_staffing
@@ -38,3 +40,33 @@ def test_max_agents_cap_allows_planned_shortfall() -> None:
     assert meta["status"] == "Optimal"
     assert schedule.loc[0, "agents"] == 2
     assert schedule.loc[0, "shortfall_plan"] == 75
+
+
+@pytest.mark.parametrize("value", [-1, float("nan"), float("inf"), "bad"])
+def test_optimizer_rejects_invalid_expected_volume(value) -> None:
+    with pytest.raises(
+        ValueError, match="expected_volume must contain finite non-negative numbers"
+    ):
+        solve_staffing(pd.DataFrame({"expected_volume": [value]}))
+
+
+@pytest.mark.parametrize(
+    ("parameters", "message"),
+    [
+        ({"agents_per_contact": 0}, "agents_per_contact must be a finite positive number"),
+        ({"agents_per_contact": np.nan}, "agents_per_contact must be a finite positive number"),
+        ({"max_agents": -1}, "max_agents must be a non-negative integer"),
+        ({"max_agents": 1.5}, "max_agents must be a non-negative integer"),
+        ({"backlog_cost": np.inf}, "backlog_cost must be a finite non-negative number"),
+    ],
+)
+def test_optimizer_rejects_invalid_parameters(parameters, message) -> None:
+    with pytest.raises(ValueError, match=message):
+        solve_staffing(pd.DataFrame({"expected_volume": [10]}), **parameters)
+
+
+def test_optimizer_rejects_missing_or_empty_demand() -> None:
+    with pytest.raises(ValueError, match="expected_volume"):
+        solve_staffing(pd.DataFrame({"volume": [10]}))
+    with pytest.raises(ValueError, match="at least one row"):
+        solve_staffing(pd.DataFrame({"expected_volume": []}))

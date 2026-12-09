@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import math
+
+import numpy as np
 import pandas as pd
 import pulp
 
@@ -15,6 +18,34 @@ def solve_staffing(
     backlog_cost: float = 4.0,
 ) -> tuple[pd.DataFrame, dict]:
     """Minimize cost + penalty for unmet volume each hour."""
+    if not isinstance(agents_per_contact, (int, float)) or isinstance(agents_per_contact, bool):
+        raise TypeError("agents_per_contact must be a number")
+    if not math.isfinite(agents_per_contact) or agents_per_contact <= 0:
+        raise ValueError("agents_per_contact must be a finite positive number")
+    if not isinstance(max_agents, int) or isinstance(max_agents, bool) or max_agents < 0:
+        raise ValueError("max_agents must be a non-negative integer")
+    for name, value in (
+        ("cost_per_agent_hour", cost_per_agent_hour),
+        ("backlog_cost", backlog_cost),
+    ):
+        if not isinstance(value, (int, float)) or isinstance(value, bool):
+            raise TypeError(f"{name} must be a number")
+        if not math.isfinite(value) or value < 0:
+            raise ValueError(f"{name} must be a finite non-negative number")
+    if "expected_volume" not in demand.columns:
+        raise ValueError("demand must include an 'expected_volume' column")
+    if demand.empty:
+        raise ValueError("demand must include at least one row")
+    volumes = pd.to_numeric(demand["expected_volume"], errors="coerce")
+    if (
+        volumes.isna().any()
+        or not np.isfinite(volumes.to_numpy(dtype=float)).all()
+        or (volumes < 0).any()
+    ):
+        raise ValueError("expected_volume must contain finite non-negative numbers")
+    demand = demand.copy()
+    demand["expected_volume"] = volumes.astype(float)
+
     idx = list(range(len(demand)))
     prob = pulp.LpProblem("staffing", pulp.LpMinimize)
     agents = pulp.LpVariable.dicts("agents", idx, lowBound=0, upBound=max_agents, cat="Integer")
