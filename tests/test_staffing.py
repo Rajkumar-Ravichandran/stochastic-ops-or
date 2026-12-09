@@ -136,3 +136,10 @@ def test_cli_rejects_zero_monte_carlo_runs() -> None:
     with pytest.raises(SystemExit) as error:
         main(["--mc", "0"])
     assert error.value.code == 2
+
+
+def test_cli_percentile_interpolates_the_requested_tail() -> None:
+    from staffing.cli import _percentile
+
+    assert _percentile([0.0, 10.0, 20.0], 5) == pytest.approx(1.0)
+    assert _percentile([7.0], 5) == 7.0
