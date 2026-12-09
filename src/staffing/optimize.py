@@ -12,7 +12,7 @@ def solve_staffing(
     agents_per_contact: float = 0.08,
     max_agents: int = 50,
     cost_per_agent_hour: float = 35.0,
-    backlog_cost: float = 2.5,
+    backlog_cost: float = 4.0,
 ) -> tuple[pd.DataFrame, dict]:
     """Minimize cost + penalty for unmet volume each hour."""
     idx = list(range(len(demand)))
@@ -23,18 +23,20 @@ def solve_staffing(
     contacts_per_agent = 1.0 / agents_per_contact
     for i in idx:
         vol = float(demand.iloc[i]["expected_volume"])
-        prob += agents[i] >= vol * agents_per_contact
         prob += shortfall[i] >= vol - agents[i] * contacts_per_agent
 
     prob += pulp.lpSum(agents[i] * cost_per_agent_hour + shortfall[i] * backlog_cost for i in idx)
 
-    prob.solve(pulp.PULP_CBC_CMD(msg=False))
+    highs = pulp.HiGHS(msg=False)
+    solver = highs if highs.available() else pulp.PULP_CBC_CMD(msg=False)
+    prob.solve(solver)
     schedule = demand.copy()
     schedule["agents"] = [int(pulp.value(agents[i]) or 0) for i in idx]
     schedule["shortfall_plan"] = [float(pulp.value(shortfall[i]) or 0) for i in idx]
     meta = {
         "objective": float(pulp.value(prob.objective)),
         "status": pulp.LpStatus[prob.status],
+        "solver": solver.name,
     }
     return schedule, meta
 
