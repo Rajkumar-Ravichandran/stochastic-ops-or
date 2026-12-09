@@ -78,6 +78,27 @@ def simulate_service_level(
     *,
     agents_per_contact: float = 0.08,
 ) -> dict:
+    if not isinstance(agents_per_contact, (int, float)) or isinstance(agents_per_contact, bool):
+        raise TypeError("agents_per_contact must be a number")
+    if not math.isfinite(agents_per_contact) or agents_per_contact <= 0:
+        raise ValueError("agents_per_contact must be a finite positive number")
+    if "agents" not in schedule.columns:
+        raise ValueError("schedule must include an 'agents' column")
+    if "realized_volume" not in realized.columns:
+        raise ValueError("realized must include a 'realized_volume' column")
+    if not schedule.index.equals(realized.index):
+        raise ValueError("schedule and realized rows must have matching indexes")
+    if schedule.empty:
+        raise ValueError("schedule must include at least one row")
+    volumes = pd.to_numeric(realized["realized_volume"], errors="coerce")
+    if (
+        volumes.isna().any()
+        or not np.isfinite(volumes.to_numpy(dtype=float)).all()
+        or (volumes < 0).any()
+    ):
+        raise ValueError("realized_volume must contain finite non-negative numbers")
+    realized = realized.copy()
+    realized["realized_volume"] = volumes.astype(float)
     cap = schedule["agents"] * (1.0 / agents_per_contact)
     short = (realized["realized_volume"] - cap).clip(lower=0)
     met = realized["realized_volume"] - short

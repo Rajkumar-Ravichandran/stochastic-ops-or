@@ -70,3 +70,19 @@ def test_optimizer_rejects_missing_or_empty_demand() -> None:
         solve_staffing(pd.DataFrame({"volume": [10]}))
     with pytest.raises(ValueError, match="at least one row"):
         solve_staffing(pd.DataFrame({"expected_volume": []}))
+
+
+@pytest.mark.parametrize("value", [0, float("nan"), float("inf")])
+def test_service_simulation_rejects_invalid_capacity_ratio(value) -> None:
+    frame = pd.DataFrame({"agents": [1], "realized_volume": [10]})
+
+    with pytest.raises(ValueError, match="agents_per_contact must be a finite positive number"):
+        simulate_service_level(frame, frame, agents_per_contact=value)
+
+
+def test_service_simulation_rejects_misaligned_rows() -> None:
+    schedule = pd.DataFrame({"agents": [1]}, index=[1])
+    realized = pd.DataFrame({"realized_volume": [10]}, index=[2])
+
+    with pytest.raises(ValueError, match="matching indexes"):
+        simulate_service_level(schedule, realized)
