@@ -1,5 +1,6 @@
 import numpy as np
 import pandas as pd
+import pulp
 import pytest
 
 from staffing.demand import generate_hourly_demand, simulate_realized
@@ -11,6 +12,16 @@ def test_optimizer_feasible() -> None:
     sched, meta = solve_staffing(d, max_agents=100)
     assert meta["status"] == "Optimal"
     assert sched["agents"].max() > 0
+
+
+def test_optimizer_does_not_return_schedule_without_optimal_solution(monkeypatch) -> None:
+    def report_infeasible(problem, solver=None):
+        problem.status = pulp.LpStatusInfeasible
+
+    monkeypatch.setattr(pulp.LpProblem, "solve", report_infeasible)
+
+    with pytest.raises(RuntimeError, match="did not find an optimal schedule: Infeasible"):
+        solve_staffing(pd.DataFrame({"expected_volume": [10.0]}))
 
 
 def test_mc_service_level_in_range() -> None:
