@@ -61,12 +61,15 @@ def solve_staffing(
     highs = pulp.HiGHS(msg=False)
     solver = highs if highs.available() else pulp.PULP_CBC_CMD(msg=False)
     prob.solve(solver)
+    status = pulp.LpStatus.get(prob.status, f"Unknown ({prob.status})")
+    if status != "Optimal":
+        raise RuntimeError(f"staffing optimization did not find an optimal schedule: {status}")
     schedule = demand.copy()
     schedule["agents"] = [int(pulp.value(agents[i]) or 0) for i in idx]
     schedule["shortfall_plan"] = [float(pulp.value(shortfall[i]) or 0) for i in idx]
     meta = {
         "objective": float(pulp.value(prob.objective)),
-        "status": pulp.LpStatus[prob.status],
+        "status": status,
         "solver": solver.name,
     }
     return schedule, meta
