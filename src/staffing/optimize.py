@@ -52,6 +52,8 @@ def solve_staffing(
     shortfall = pulp.LpVariable.dicts("shortfall", idx, lowBound=0, cat="Continuous")
 
     contacts_per_agent = 1.0 / agents_per_contact
+    if not math.isfinite(contacts_per_agent):
+        raise ValueError("agents_per_contact is too small to produce finite capacity")
     for i in idx:
         vol = float(demand.iloc[i]["expected_volume"])
         prob += shortfall[i] >= vol - agents[i] * contacts_per_agent
@@ -119,7 +121,10 @@ def simulate_service_level(
         raise ValueError("realized_volume must contain finite non-negative numbers")
     realized = realized.copy()
     realized["realized_volume"] = volumes.astype(float)
-    cap = agents * (1.0 / agents_per_contact)
+    contacts_per_agent = 1.0 / agents_per_contact
+    if not math.isfinite(contacts_per_agent):
+        raise ValueError("agents_per_contact is too small to produce finite capacity")
+    cap = agents * contacts_per_agent
     short = (realized["realized_volume"] - cap).clip(lower=0)
     met = realized["realized_volume"] - short
     total_volume = float(realized["realized_volume"].sum())
