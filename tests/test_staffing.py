@@ -66,6 +66,10 @@ def test_optimizer_rejects_invalid_expected_volume(value) -> None:
     [
         ({"agents_per_contact": 0}, "agents_per_contact must be a finite positive number"),
         ({"agents_per_contact": np.nan}, "agents_per_contact must be a finite positive number"),
+        (
+            {"agents_per_contact": 1e-320},
+            "agents_per_contact is too small to produce finite capacity",
+        ),
         ({"max_agents": -1}, "max_agents must be a non-negative integer"),
         ({"max_agents": 1.5}, "max_agents must be a non-negative integer"),
         ({"backlog_cost": np.inf}, "backlog_cost must be a finite non-negative number"),
@@ -89,6 +93,15 @@ def test_service_simulation_rejects_invalid_capacity_ratio(value) -> None:
 
     with pytest.raises(ValueError, match="agents_per_contact must be a finite positive number"):
         simulate_service_level(frame, frame, agents_per_contact=value)
+
+
+def test_service_simulation_rejects_capacity_ratio_with_infinite_reciprocal() -> None:
+    frame = pd.DataFrame({"agents": [1], "realized_volume": [10]})
+
+    with pytest.raises(
+        ValueError, match="agents_per_contact is too small to produce finite capacity"
+    ):
+        simulate_service_level(frame, frame, agents_per_contact=1e-320)
 
 
 def test_service_simulation_rejects_misaligned_rows() -> None:
