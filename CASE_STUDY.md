@@ -49,6 +49,35 @@ performance with operational data. See
 [the saved report](reports/quantile-shift-seed0-200.json) for all inputs and
 baseline results.
 
+## Scenario-constrained shift extension
+
+The scenario-shift plan uses full simulated demand paths. For each day, it
+minimizes shift hours while requiring at least the requested share of planning
+paths to have no more than one under-capacity hour. Both confidence settings
+below use 1,000 planning paths and 1,000 independent validation paths, with
+the same seed, demand curve, and 4-, 6-, and 8-hour shift choices. The
+expected-shift baseline uses the same validation paths.
+
+| Plan | Agent-hours | Mean contact service | Daily capacity compliance (95% Wilson interval) |
+| --- | ---: | ---: | ---: |
+| Expected-demand shifts | 1,468 | 0.9829 | 7.95% (7.51%–8.41%) |
+| Scenario constraint, 98% planning target | 1,762 | 0.9993 | 97.71% (97.45%–97.95%) |
+| Scenario constraint, 99% planning target | 1,790 | 0.9994 | 98.74% (98.54%–98.91%) |
+
+The 99% target used 322 more agent-hours than expected-demand shifts, or
+21.9% more. Its observed validation compliance was 98.74%, below the planning
+target. The interval also remained below 99%. This is evidence that a finite
+sample constraint does not guarantee out-of-sample compliance. Increasing the
+planning target from 98% to 99% raised observed validation compliance by 1.03
+percentage points and used 28 more agent-hours in this seeded example.
+
+The mean service interval is conditional on each fitted plan. The Wilson
+interval describes validation sampling error for these simulated draws. It
+does not include variation across training samples or model uncertainty. Both
+reports include all seeds, inputs, optimizer status, and baseline comparisons
+for [98%](reports/scenario-shift-seed0-1000-conf98.json) and
+[99%](reports/scenario-shift-seed0-1000-conf99.json).
+
 ## Interpretation
 
 The service-level percentiles summarize outcomes within the simulated draws.

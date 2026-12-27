@@ -73,3 +73,32 @@ of 0.9830. This result does not establish performance for a real operation.
 The demand is synthetic. Neither plan models queue carryover, service times,
 shrinkage, or skill groups. Review [PLAN.md](PLAN.md) and
 [CASE_STUDY.md](CASE_STUDY.md) for the method and its limits.
+
+## Scenario-constrained shift planning
+
+The `scenario-shift` mode uses complete simulated demand paths to select shifts.
+It limits the share of planning paths that can exceed a chosen number of
+under-capacity hours within each day. This gives a joint daily constraint. The
+quantile mode sets a separate target for each hour.
+
+```bash
+staffing --mode scenario-shift --days 14 --seed 0 --planning-mc 200 \
+  --service-confidence 0.95 --max-shortage-hours-per-day 1 \
+  --mc 200 --shift-lengths 4,6,8 \
+  --schedule-out output/scenario-plan.json
+```
+
+The optimizer minimizes paid shift-hours, then shift count. For each day, it
+permits at most `floor((1 - service-confidence) * planning scenarios)` training
+paths to exceed the allowed shortage hours. A shortage hour means the planned
+agent count is below `ceil(realized volume * agents_per_contact)`. The
+validation paths use independent random streams. The report gives validation
+daily-compliance rates with Wilson intervals, service-level summaries, and
+paired comparisons with hourly and expected-demand shift plans.
+
+The confidence setting applies to the finite planning sample. It is not a
+probability guarantee for future demand. Validation also assumes independent
+Poisson hourly demand. It does not model correlated peaks, forecast error,
+queue carryover, service times, staff availability, or operational recourse.
+See [scenario-constrained staffing](docs/scenario-chance-constrained-staffing.md)
+for the exact constraint and interpretation.
