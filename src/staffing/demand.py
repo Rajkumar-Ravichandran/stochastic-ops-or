@@ -45,3 +45,44 @@ def simulate_realized(demand: pd.DataFrame, *, seed: int = 0) -> pd.DataFrame:
     out["expected_volume"] = expected.astype(float)
     out["realized_volume"] = rng.poisson(expected.astype(float))
     return out
+
+
+def estimate_hourly_demand_quantile(
+    demand: pd.DataFrame,
+    *,
+    planning_scenarios: int,
+    quantile: float,
+    seed: int = 0,
+) -> np.ndarray:
+    """Estimate a marginal hourly demand quantile from Poisson scenarios.
+
+    The output follows input row order. ``method="higher"`` selects an
+    observed integer demand value and avoids interpolation between counts.
+    This is a per-hour target, not a joint full-day service guarantee.
+    """
+    if not isinstance(demand, pd.DataFrame):
+        raise TypeError("demand must be a pandas DataFrame")
+    if "expected_volume" not in demand.columns:
+        raise ValueError("demand must include an 'expected_volume' column")
+    if demand.empty:
+        raise ValueError("demand must include at least one row")
+    if (
+        not isinstance(planning_scenarios, int)
+        or isinstance(planning_scenarios, bool)
+        or planning_scenarios <= 0
+    ):
+        raise ValueError("planning_scenarios must be a positive integer")
+    if not isinstance(seed, int) or isinstance(seed, bool) or seed < 0:
+        raise ValueError("seed must be a non-negative integer")
+    if not isinstance(quantile, (int, float)) or isinstance(quantile, bool):
+        raise TypeError("quantile must be a number")
+    if not np.isfinite(quantile) or not 0 < quantile <= 1:
+        raise ValueError("quantile must be finite and in the range (0, 1]")
+
+    expected = pd.to_numeric(demand["expected_volume"], errors="coerce")
+    means = expected.to_numpy(dtype=float)
+    if expected.isna().any() or not np.isfinite(means).all() or (means < 0).any():
+        raise ValueError("expected_volume must contain finite non-negative numbers")
+    rng = np.random.default_rng(seed)
+    samples = rng.poisson(means, size=(planning_scenarios, len(demand)))
+    return np.quantile(samples, quantile, axis=0, method="higher").astype(np.int64)

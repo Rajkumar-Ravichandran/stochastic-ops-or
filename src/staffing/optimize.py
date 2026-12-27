@@ -8,11 +8,13 @@ import numpy as np
 import pandas as pd
 import pulp
 
+DEFAULT_AGENTS_PER_CONTACT = 0.08
+
 
 def solve_staffing(
     demand: pd.DataFrame,
     *,
-    agents_per_contact: float = 0.08,
+    agents_per_contact: float = DEFAULT_AGENTS_PER_CONTACT,
     max_agents: int = 50,
     cost_per_agent_hour: float = 35.0,
     backlog_cost: float = 4.0,
@@ -81,7 +83,7 @@ def simulate_service_level(
     schedule: pd.DataFrame,
     realized: pd.DataFrame,
     *,
-    agents_per_contact: float = 0.08,
+    agents_per_contact: float = DEFAULT_AGENTS_PER_CONTACT,
 ) -> dict:
     """Return contact-weighted service level and total unserved volume."""
     if not isinstance(agents_per_contact, (int, float)) or isinstance(agents_per_contact, bool):
