@@ -10,16 +10,17 @@ analysis example. It is not a production workforce-management system.
 ## Current workflow
 
 1. Generate 14 days of synthetic hourly expected demand.
-2. Choose among three modes. The hourly baseline chooses an integer agent
+2. Choose among four modes. The hourly baseline chooses an integer agent
    count for each hour and trades labor cost against expected shortfall. The
    expected-demand shift mode covers each hour's whole-agent requirement with
    fixed-length shifts. Quantile-shift estimates one marginal demand quantile
-   per hour, then covers those targets with fixed-length shifts.
-3. Simulate realized demand with Poisson draws. Quantile-shift keeps planning
-   draws separate from validation draws, compares all three plans on shared
-   validation replications, and reports contact-weighted service, hourly
-   demand coverage, paired differences, and bootstrap intervals for mean
-   service.
+   per hour. Scenario-shift uses full simulated paths and limits the number of
+   planning paths that exceed a daily shortage-hour allowance.
+3. Simulate realized demand with Poisson draws. Both planning modes keep
+   planning draws separate from validation draws. They compare plans on shared
+   validation replications and report contact-weighted service, daily or
+   hourly capacity compliance, paired differences, and bootstrap intervals
+   for mean service.
 
 The CLI defaults to 200 Monte Carlo replications. `make demo` runs 500.
 Both use deterministic seeds. The optimizer uses HiGHS when available and
@@ -39,6 +40,16 @@ fitted plan. It captures validation Monte Carlo variation for this assumed
 data-generating process. It does not include planning-sample variation,
 forecast, parameter, or model uncertainty.
 
+Scenario-shift applies a sample-average chance constraint separately to each
+day. A passing scenario day has no more than the configured number of
+under-capacity hours. The optimizer permits at most
+`floor((1 - service_confidence) * planning_scenarios)` failing paths per day.
+It solves each day independently because the constraints and objective are
+separable by day. The time limit applies to each daily CP-SAT solve. The
+confidence target describes the finite training sample. Independent validation
+rates are reported with Wilson intervals. Neither result is an operational
+probability guarantee.
+
 ## Model limits
 
 - The hourly baseline optimizes each hour independently. The shift model
@@ -55,6 +66,9 @@ forecast, parameter, or model uncertainty.
 - The quantile target comes from synthetic Poisson demand. Hours are simulated
   independently. The method does not model dependence across hours or days,
   forecast error, uncertain rates, queue carryover, or staffing recourse.
+- Scenario-shift also uses independent Poisson hourly demand. Its pass rule is
+  a whole-agent capacity check. It does not bound shortage severity within an
+  allowed shortage hour.
 
 Use the output to study the difference between a plan based on expected demand
 and outcomes under demand variation. Do not use it as a real staffing

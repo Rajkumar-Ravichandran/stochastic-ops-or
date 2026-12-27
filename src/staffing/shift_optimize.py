@@ -10,13 +10,16 @@ import numpy as np
 import pandas as pd
 
 
-def solve_shift_staffing(
+def _solve_shift_staffing(
     demand: pd.DataFrame,
     *,
     shift_lengths: Sequence[int] = (8,),
     agents_per_contact: float = 0.08,
     max_agents_per_start: int = 50,
     max_time_seconds: float = 30.0,
+    scenario_required_agents: np.ndarray | None = None,
+    service_confidence: float | None = None,
+    max_shortage_hours_per_day: int = 0,
 ) -> tuple[pd.DataFrame, dict[str, Any]]:
     """Cover expected hourly demand with fixed-length shifts.
 
@@ -122,6 +125,11 @@ def solve_shift_staffing(
         )
         ordered_groups.append((day, ordered_positions))
 
+    if scenario_required_agents is not None and max_shortage_hours_per_day > min(
+        len(positions) for _, positions in ordered_groups
+    ):
+        raise ValueError("max_shortage_hours_per_day must fit within every day's horizon")
+
     model = cp_model.CpModel()
     shift_vars: dict[tuple[int, int, int], Any] = {}
     for group_index, (_, positions) in enumerate(ordered_groups):
@@ -144,14 +152,53 @@ def solve_shift_staffing(
             if starts_here:
                 model.add(sum(starts_here) <= max_agents_per_start)
 
-    for group_index, (_, positions) in enumerate(ordered_groups):
-        for slot, original_position in enumerate(positions):
-            covering = [
-                variable
-                for (candidate_group, start, length), variable in shift_vars.items()
-                if candidate_group == group_index and start <= slot < start + length
-            ]
-            model.add(sum(covering) >= required[original_position])
+    coverage_terms = {
+        (group_index, slot): [
+            variable
+            for (candidate_group, start, length), variable in shift_vars.items()
+            if candidate_group == group_index and start <= slot < start + length
+        ]
+        for group_index, (_, positions) in enumerate(ordered_groups)
+        for slot in range(len(positions))
+    }
+
+    if scenario_required_agents is None:
+        for group_index, (_, positions) in enumerate(ordered_groups):
+            for slot, original_position in enumerate(positions):
+                model.add(sum(coverage_terms[group_index, slot]) >= required[original_position])
+    else:
+        if service_confidence is None:
+            raise ValueError("service_confidence is required with scenario requirements")
+        scenario_count = scenario_required_agents.shape[0]
+        allowed_failures = math.floor((1.0 - service_confidence) * scenario_count + 1e-12)
+        for group_index, (_, positions) in enumerate(ordered_groups):
+            scenario_failures = []
+            for scenario_index in range(scenario_count):
+                hourly_shortages = []
+                for slot, original_position in enumerate(positions):
+                    shortfall = model.new_bool_var(
+                        f"short_day{group_index}_scenario{scenario_index}_hour{slot}"
+                    )
+                    scenario_required = int(
+                        scenario_required_agents[scenario_index, original_position]
+                    )
+                    covered_agents = sum(coverage_terms[group_index, slot])
+                    model.add(covered_agents >= scenario_required).only_enforce_if(shortfall.Not())
+                    model.add(covered_agents <= scenario_required - 1).only_enforce_if(shortfall)
+                    hourly_shortages.append(shortfall)
+
+                scenario_failure = model.new_bool_var(
+                    f"failure_day{group_index}_scenario{scenario_index}"
+                )
+                shortage_hours = sum(hourly_shortages)
+                model.add(shortage_hours <= max_shortage_hours_per_day).only_enforce_if(
+                    scenario_failure.Not()
+                )
+                model.add(shortage_hours >= max_shortage_hours_per_day + 1).only_enforce_if(
+                    scenario_failure
+                )
+                scenario_failures.append(scenario_failure)
+            model.add(sum(scenario_failures) <= allowed_failures)
 
     max_shifts = max_agents_per_start * sum(len(positions) for _, positions in ordered_groups)
     tie_break_weight = max_shifts + 1
@@ -190,11 +237,173 @@ def solve_shift_staffing(
     ]
     total_agent_hours = sum(item["shift_hours"] * item["agents"] for item in assignments)
     total_shifts = sum(item["agents"] for item in assignments)
-    return result, {
+    meta = {
         "status": status_name,
         "optimality_proven": status == cp_model.OPTIMAL,
         "solver": "CP-SAT",
         "agent_hours": total_agent_hours,
         "shift_count": total_shifts,
         "shifts": assignments,
+    }
+    if scenario_required_agents is not None:
+        scenario_count = scenario_required_agents.shape[0]
+        allowed_failures = math.floor((1.0 - float(service_confidence)) * scenario_count + 1e-12)
+        day_results = []
+        for group_index, (day, positions) in enumerate(ordered_groups):
+            # Recompute the empirical count from the returned schedule. This
+            # keeps the report independent of CP-SAT's variable-name internals.
+            schedule_agents = result["agents"].to_numpy(dtype=int)[positions]
+            scenario_requirements = scenario_required_agents[:, positions]
+            undercovered_hours = scenario_requirements > schedule_agents[None, :]
+            failure_count = int((undercovered_hours.sum(axis=1) > max_shortage_hours_per_day).sum())
+            day_results.append(
+                {
+                    "day": day,
+                    "failure_scenarios": failure_count,
+                    "compliance_rate": round(1.0 - failure_count / scenario_count, 6),
+                }
+            )
+        meta["scenario_chance_constraint"] = {
+            "confidence_target": float(service_confidence),
+            "scenarios": scenario_count,
+            "allowed_failure_scenarios_per_day": allowed_failures,
+            "max_shortage_hours_per_day": max_shortage_hours_per_day,
+            "training_results_by_day": day_results,
+        }
+    return result, meta
+
+
+def solve_shift_staffing(
+    demand: pd.DataFrame,
+    *,
+    shift_lengths: Sequence[int] = (8,),
+    agents_per_contact: float = 0.08,
+    max_agents_per_start: int = 50,
+    max_time_seconds: float = 30.0,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Cover expected hourly demand with fixed-length shifts."""
+    return _solve_shift_staffing(
+        demand,
+        shift_lengths=shift_lengths,
+        agents_per_contact=agents_per_contact,
+        max_agents_per_start=max_agents_per_start,
+        max_time_seconds=max_time_seconds,
+    )
+
+
+def solve_chance_constrained_shift_staffing(
+    demand: pd.DataFrame,
+    scenario_demands: np.ndarray,
+    *,
+    service_confidence: float = 0.95,
+    max_shortage_hours_per_day: int = 1,
+    shift_lengths: Sequence[int] = (8,),
+    agents_per_contact: float = 0.08,
+    max_agents_per_start: int = 50,
+    max_time_seconds: float = 30.0,
+) -> tuple[pd.DataFrame, dict[str, Any]]:
+    """Minimize shift hours under a sample-based daily shortage constraint.
+
+    Each scenario is one simulated demand horizon in input-row order. For
+    every day, the selected schedule may have no more than
+    ``max_shortage_hours_per_day`` under-capacity hours in at least the
+    requested share of planning scenarios. This is an empirical planning
+    constraint. It does not provide an out-of-sample probability guarantee.
+    """
+    if not isinstance(demand, pd.DataFrame):
+        raise TypeError("demand must be a pandas DataFrame")
+    if demand.empty:
+        raise ValueError("demand must include at least one row")
+    try:
+        scenarios = np.asarray(scenario_demands)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("scenario_demands must be a rectangular numeric array") from exc
+    if scenarios.ndim != 2 or scenarios.shape[1] != len(demand) or scenarios.shape[0] < 2:
+        raise ValueError("scenario_demands must have shape (at least 2, len(demand))")
+    if np.issubdtype(scenarios.dtype, np.bool_):
+        raise ValueError("scenario_demands must contain finite non-negative integers")
+    try:
+        numeric_scenarios = scenarios.astype(float)
+    except (TypeError, ValueError) as exc:
+        raise ValueError("scenario_demands must contain finite non-negative integers") from exc
+    if (
+        not np.isfinite(numeric_scenarios).all()
+        or (numeric_scenarios < 0).any()
+        or (numeric_scenarios % 1 != 0).any()
+    ):
+        raise ValueError("scenario_demands must contain finite non-negative integers")
+    if not isinstance(service_confidence, (int, float)) or isinstance(service_confidence, bool):
+        raise TypeError("service_confidence must be a number")
+    if not math.isfinite(service_confidence) or not 0 < service_confidence <= 1:
+        raise ValueError("service_confidence must be finite and in the range (0, 1]")
+    if (
+        not isinstance(max_shortage_hours_per_day, int)
+        or isinstance(max_shortage_hours_per_day, bool)
+        or max_shortage_hours_per_day < 0
+    ):
+        raise ValueError("max_shortage_hours_per_day must be a non-negative integer")
+    if not isinstance(agents_per_contact, (int, float)) or isinstance(agents_per_contact, bool):
+        raise TypeError("agents_per_contact must be a number")
+    if not math.isfinite(agents_per_contact) or agents_per_contact <= 0:
+        raise ValueError("agents_per_contact must be a finite positive number")
+    with np.errstate(over="ignore", invalid="ignore"):
+        required = np.ceil(numeric_scenarios * agents_per_contact)
+    if not np.isfinite(required).all() or (required > np.iinfo(np.int32).max).any():
+        raise ValueError("scenario demand exceeds the supported staffing range")
+    if "day" in demand:
+        if demand["day"].isna().any():
+            raise ValueError("day values must not be missing")
+        groups = [
+            np.asarray(positions, dtype=int)
+            for positions in demand.groupby("day", sort=False, dropna=False).indices.values()
+        ]
+    else:
+        groups = [np.arange(len(demand), dtype=int)]
+
+    agent_counts = np.zeros(len(demand), dtype=int)
+    required_counts = np.zeros(len(demand), dtype=int)
+    shortfall_counts = np.zeros(len(demand), dtype=int)
+    assignments: list[dict[str, int]] = []
+    day_results: list[dict[str, Any]] = []
+    statuses = []
+    for positions in groups:
+        day_schedule, day_meta = _solve_shift_staffing(
+            demand.iloc[positions].copy(),
+            shift_lengths=shift_lengths,
+            agents_per_contact=agents_per_contact,
+            max_agents_per_start=max_agents_per_start,
+            max_time_seconds=max_time_seconds,
+            scenario_required_agents=required[:, positions].astype(np.int64),
+            service_confidence=float(service_confidence),
+            max_shortage_hours_per_day=max_shortage_hours_per_day,
+        )
+        agent_counts[positions] = day_schedule["agents"].to_numpy(dtype=int)
+        required_counts[positions] = day_schedule["required_agents"].to_numpy(dtype=int)
+        shortfall_counts[positions] = day_schedule["shortfall_plan"].to_numpy(dtype=int)
+        assignments.extend(day_meta["shifts"])
+        day_results.extend(day_meta["scenario_chance_constraint"]["training_results_by_day"])
+        statuses.append(day_meta["status"])
+
+    result = demand.copy()
+    result["required_agents"] = required_counts
+    result["agents"] = agent_counts
+    result["shortfall_plan"] = shortfall_counts
+    agent_hours = sum(item["shift_hours"] * item["agents"] for item in assignments)
+    shift_count = sum(item["agents"] for item in assignments)
+    return result, {
+        "status": "OPTIMAL" if all(status == "OPTIMAL" for status in statuses) else "FEASIBLE",
+        "optimality_proven": all(status == "OPTIMAL" for status in statuses),
+        "solver": "CP-SAT",
+        "agent_hours": agent_hours,
+        "shift_count": shift_count,
+        "shifts": assignments,
+        "scenario_chance_constraint": {
+            "confidence_target": float(service_confidence),
+            "scenarios": int(required.shape[0]),
+            "allowed_failure_scenarios_per_day": math.floor(
+                (1.0 - float(service_confidence)) * required.shape[0] + 1e-12
+            ),
+            "max_shortage_hours_per_day": max_shortage_hours_per_day,
+            "training_results_by_day": day_results,
+        },
     }

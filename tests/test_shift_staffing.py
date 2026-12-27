@@ -3,11 +3,15 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 import pytest
 
 from staffing.cli import main
-from staffing.shift_optimize import solve_shift_staffing
+from staffing.shift_optimize import (
+    solve_chance_constrained_shift_staffing,
+    solve_shift_staffing,
+)
 
 
 def test_shift_optimizer_covers_hourly_requirements_and_minimizes_paid_hours() -> None:
@@ -110,6 +114,130 @@ def test_shift_optimizer_rejects_gapped_hours_and_shifts_longer_than_horizon() -
         solve_shift_staffing(
             pd.DataFrame({"hour": [8, 10], "expected_volume": [0.0, 0.0]}),
             shift_lengths=(1,),
+        )
+
+
+def test_chance_constrained_shift_plan_meets_sample_daily_target() -> None:
+    demand = pd.DataFrame(
+        {
+            "day": [0, 0, 0, 0],
+            "hour": [8, 9, 10, 11],
+            "expected_volume": [10.0, 10.0, 10.0, 10.0],
+        }
+    )
+    scenarios = np.asarray(
+        [
+            [10, 10, 10, 10],
+            [10, 10, 10, 10],
+            [10, 25, 10, 10],
+            [10, 25, 10, 10],
+            [10, 25, 10, 25],
+        ]
+    )
+
+    schedule, meta = solve_chance_constrained_shift_staffing(
+        demand,
+        scenarios,
+        service_confidence=0.8,
+        max_shortage_hours_per_day=1,
+        shift_lengths=(1,),
+    )
+
+    result = meta["scenario_chance_constraint"]
+    assert result["allowed_failure_scenarios_per_day"] == 1
+    assert result["training_results_by_day"][0]["failure_scenarios"] == 1
+    assert result["training_results_by_day"][0]["compliance_rate"] == 0.8
+    assert schedule["agents"].tolist() == [1, 0, 1, 1]
+
+
+def test_chance_constraint_is_per_day_and_preserves_input_row_order() -> None:
+    demand = pd.DataFrame(
+        {
+            "day": [1, 0, 1, 0],
+            "hour": [9, 9, 8, 8],
+            "expected_volume": [10.0, 10.0, 10.0, 10.0],
+        },
+        index=[14, 7, 22, 3],
+    )
+    scenarios = np.full((4, 4), 10)
+    scenarios[0, 0] = 25
+    scenarios[1, 1] = 25
+
+    schedule, meta = solve_chance_constrained_shift_staffing(
+        demand,
+        scenarios,
+        service_confidence=1,
+        max_shortage_hours_per_day=0,
+        shift_lengths=(1,),
+    )
+
+    assert schedule.index.tolist() == [14, 7, 22, 3]
+    days = meta["scenario_chance_constraint"]["training_results_by_day"]
+    assert [day["day"] for day in days] == [1, 0]
+    assert all(day["failure_scenarios"] == 0 for day in days)
+
+
+def test_chance_constrained_optimizer_reports_infeasible_capacity() -> None:
+    demand = pd.DataFrame({"hour": [8, 9], "expected_volume": [0.0, 0.0]})
+    scenarios = np.asarray([[1000, 0], [1000, 0]])
+
+    with pytest.raises(RuntimeError, match="did not find a feasible schedule: INFEASIBLE"):
+        solve_chance_constrained_shift_staffing(
+            demand,
+            scenarios,
+            service_confidence=1,
+            max_shortage_hours_per_day=0,
+            shift_lengths=(1,),
+            max_agents_per_start=1,
+        )
+
+
+def test_chance_constrained_optimizer_rejects_staffing_requirement_overflow() -> None:
+    demand = pd.DataFrame({"hour": [8, 9], "expected_volume": [0.0, 0.0]})
+    scenarios = np.full((2, 2), 1e308)
+
+    with pytest.raises(ValueError, match="supported staffing range"):
+        solve_chance_constrained_shift_staffing(
+            demand,
+            scenarios,
+            agents_per_contact=1e308,
+        )
+
+
+@pytest.mark.parametrize(
+    ("scenario_demands", "kwargs", "error", "message"),
+    [
+        (np.ones((1, 2)), {}, ValueError, "at least 2"),
+        (np.ones((2, 1)), {}, ValueError, "shape"),
+        (np.asarray([[1.5, 2], [2, 2]]), {}, ValueError, "non-negative integers"),
+        (np.asarray([[-1, 2], [2, 2]]), {}, ValueError, "non-negative integers"),
+        (np.asarray([[np.inf, 2], [2, 2]]), {}, ValueError, "non-negative integers"),
+        (np.asarray([[1, 2], [2, 2]]), {"service_confidence": 0}, ValueError, "range"),
+        (
+            np.asarray([[1, 2], [2, 2]]),
+            {"max_shortage_hours_per_day": -1},
+            ValueError,
+            "non-negative integer",
+        ),
+        (
+            np.asarray([[1, 2], [2, 2]]),
+            {"max_shortage_hours_per_day": 3},
+            ValueError,
+            "fit within every day's horizon",
+        ),
+    ],
+)
+def test_chance_constrained_optimizer_rejects_invalid_inputs(
+    scenario_demands, kwargs, error, message
+) -> None:
+    demand = pd.DataFrame({"hour": [8, 9], "expected_volume": [1.0, 1.0]})
+
+    with pytest.raises(error, match=message):
+        solve_chance_constrained_shift_staffing(
+            demand,
+            scenario_demands,
+            shift_lengths=(1,),
+            **kwargs,
         )
     with pytest.raises(ValueError, match="fit within every day's demand horizon"):
         solve_shift_staffing(
@@ -226,6 +354,61 @@ def test_quantile_shift_mode_reports_disjoint_validation_and_three_plans(capsys,
 def test_quantile_shift_rejects_one_validation_replication() -> None:
     with pytest.raises(SystemExit) as error:
         main(["--mode", "quantile-shift", "--mc", "1"])
+    assert error.value.code == 2
+
+
+def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, tmp_path) -> None:
+    schedule_path = tmp_path / "scenario-plan.json"
+    main(
+        [
+            "--days",
+            "1",
+            "--seed",
+            "5",
+            "--mc",
+            "5",
+            "--planning-mc",
+            "10",
+            "--service-confidence",
+            "0.8",
+            "--max-shortage-hours-per-day",
+            "1",
+            "--mode",
+            "scenario-shift",
+            "--shift-lengths",
+            "1",
+            "--schedule-out",
+            str(schedule_path),
+        ]
+    )
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["staffing_mode"] == "scenario-shift"
+    assert report["planning"]["scenarios"] == 10
+    assert report["planning"]["constraint_scope"] == "per day, on the finite planning sample"
+    assert report["planning"]["out_of_sample_guarantee"] is False
+    assert report["validation"]["scenarios"] == 5
+    assert report["validation"]["planning_validation_draws_disjoint"] is True
+    assert report["validation"]["daily_capacity_compliance"]["scenario_shift"]["trials"] == 5
+    assert report["optimizers"]["scenario_shift"]["scenario_chance_constraint"]
+    plans = json.loads(schedule_path.read_text(encoding="utf-8"))["plans"]
+    assert set(plans) == {"hourly", "expected_shift", "scenario_shift"}
+
+
+@pytest.mark.parametrize(
+    ("arguments", "message"),
+    [
+        (["--mode", "scenario-shift", "--mc", "1"], "at least 2"),
+        (["--mode", "scenario-shift", "--service-confidence", "0"], "service-confidence"),
+        (
+            ["--mode", "scenario-shift", "--max-shortage-hours-per-day", "-1"],
+            "max-shortage-hours-per-day",
+        ),
+    ],
+)
+def test_scenario_shift_cli_rejects_invalid_inputs(arguments, message) -> None:
+    with pytest.raises(SystemExit) as error:
+        main(arguments)
     assert error.value.code == 2
 
 
