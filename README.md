@@ -97,8 +97,12 @@ daily-compliance rates with Wilson intervals, service-level summaries, and
 paired comparisons with hourly and expected-demand shift plans.
 
 The confidence setting applies to the finite planning sample. It is not a
-probability guarantee for future demand. Validation also assumes independent
-Poisson hourly demand. It does not model correlated peaks, forecast error,
-queue carryover, service times, staff availability, or operational recourse.
+probability guarantee for future demand. By default, the demand model uses
+independent Poisson hourly counts. For sensitivity analysis, set
+`--daily-intensity-cv` to a positive value to share a mean-one Gamma demand
+multiplier across hours in each day. This keeps hourly expected demand fixed
+while adding within-day correlation. The coefficient is an uncalibrated user
+assumption. The model still does not include forecast error, queue carryover,
+service times, staff availability, or operational recourse.
 See [scenario-constrained staffing](docs/scenario-chance-constrained-staffing.md)
 for the exact constraint and interpretation.

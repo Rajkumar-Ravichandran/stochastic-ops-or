@@ -78,6 +78,32 @@ reports include all seeds, inputs, optimizer status, and baseline comparisons
 for [98%](reports/scenario-shift-seed0-1000-conf98.json) and
 [99%](reports/scenario-shift-seed0-1000-conf99.json).
 
+## Shared daily demand intensity sensitivity
+
+The optional Gamma-Poisson model shares one mean-one demand multiplier across
+all hours in each day. The coefficient of variation is 0.35 for this
+sensitivity run. It is an assumption, not a calibration from observed demand.
+The run uses the same expected-volume seed, planning seed, validation seeds,
+1,000 planning paths, and 1,000 validation paths as the independent-Poisson
+99% case above.
+
+| Demand model and run | Scenario-plan hours | Mean contact service | Daily capacity compliance (95% Wilson interval) |
+| --- | ---: | ---: | ---: |
+| Independent hourly Poisson | 1,790 | 0.9994 | 98.74% (98.54%–98.91%) |
+| Shared daily intensity, CV 0.35, run 1 | 2,834 | 0.9903 | 98.46% (98.25%–98.66%) |
+| Shared daily intensity, CV 0.35, run 2 | 2,836 | 0.9899 | 98.42% (98.20%–98.62%) |
+
+Both correlated-demand runs use 1,044–1,046 more paid agent-hours than the
+independent plan. Their observed validation compliance is below the 99%
+training target. CP-SAT returned feasible schedules and did not prove that
+their cost is minimal. The same random seeds produced two-hour incumbent
+variation because the solver stopped at its wall-clock limit. The service and
+compliance results show how plans fitted to the independent model performed
+under within-day intensity variation in these simulations. They do not
+establish a real-world demand effect. See the full [first run](reports/scenario-shift-gamma-cv035-seed0-1000-run1.json)
+and [repeat run](reports/scenario-shift-gamma-cv035-seed0-1000-run2.json) for
+seeds, solver status, and validation details.
+
 ## Interpretation
 
 The service-level percentiles summarize outcomes within the simulated draws.

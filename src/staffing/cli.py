@@ -160,6 +160,15 @@ def main(argv: list[str] | None = None) -> None:
         help="maximum under-capacity hours in a passing scenario day",
     )
     parser.add_argument(
+        "--daily-intensity-cv",
+        type=float,
+        default=0.0,
+        help=(
+            "coefficient of variation for a shared daily demand multiplier in scenario-shift; "
+            "0 keeps hourly Poisson draws independent"
+        ),
+    )
+    parser.add_argument(
         "--schedule-out",
         type=Path,
         help="optional JSON file for hourly coverage and chosen shift assignments",
@@ -173,6 +182,10 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--seed must be a non-negative integer")
     if args.max_agents_per_start < 0:
         parser.error("--max-agents-per-start must be a non-negative integer")
+    if not math.isfinite(args.daily_intensity_cv) or args.daily_intensity_cv < 0:
+        parser.error("--daily-intensity-cv must be finite and non-negative")
+    if args.mode != "scenario-shift" and args.daily_intensity_cv != 0:
+        parser.error("--daily-intensity-cv can only be used with --mode scenario-shift")
     if args.mode in ("quantile-shift", "scenario-shift"):
         if args.mc < 2:
             parser.error("--mc must be at least 2 for planning-mode validation")
@@ -363,6 +376,7 @@ def main(argv: list[str] | None = None) -> None:
             demand,
             scenarios=args.planning_mc,
             seed=planning_seed,
+            daily_intensity_cv=args.daily_intensity_cv,
         )
         hourly_schedule, hourly_opt = solve_staffing(demand)
         expected_shift_schedule, expected_shift_opt = solve_shift_staffing(
@@ -390,7 +404,11 @@ def main(argv: list[str] | None = None) -> None:
         paired_scenario_minus_expected = []
         paired_scenario_minus_hourly = []
         for validation_seed in validation_seeds:
-            realized = simulate_realized(demand, seed=validation_seed)
+            realized = simulate_realized(
+                demand,
+                seed=validation_seed,
+                daily_intensity_cv=args.daily_intensity_cv,
+            )
             for name, schedule in schedules.items():
                 service_levels[name].append(
                     simulate_service_level(schedule, realized)["service_level"]
@@ -426,7 +444,12 @@ def main(argv: list[str] | None = None) -> None:
         report = {
             "staffing_mode": "scenario-shift",
             "planning": {
-                "demand_model": "independent Poisson counts by hour",
+                "demand_model": (
+                    "independent Poisson counts by hour"
+                    if args.daily_intensity_cv == 0
+                    else "Gamma-Poisson counts with shared daily intensity"
+                ),
+                "daily_intensity_cv": args.daily_intensity_cv,
                 "scenarios": args.planning_mc,
                 "seed": planning_seed,
                 "confidence_target": args.service_confidence,
@@ -551,6 +574,7 @@ def main(argv: list[str] | None = None) -> None:
                 "scenario_planning_scenarios": args.planning_mc,
                 "service_confidence": args.service_confidence,
                 "max_shortage_hours_per_day": args.max_shortage_hours_per_day,
+                "daily_intensity_cv": args.daily_intensity_cv,
             }
             if args.mode == "scenario-shift"
             else {}

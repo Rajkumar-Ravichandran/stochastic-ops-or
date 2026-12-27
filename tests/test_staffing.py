@@ -37,6 +37,15 @@ def test_mc_service_level_in_range() -> None:
     assert 0.0 <= sl["service_level"] <= 1.0
 
 
+def test_default_realized_demand_keeps_independent_poisson_draw_sequence() -> None:
+    demand = pd.DataFrame({"expected_volume": [10.0, 20.0, 30.0]})
+    expected = np.random.default_rng(17).poisson(demand["expected_volume"].to_numpy())
+
+    actual = simulate_realized(demand, seed=17)
+
+    np.testing.assert_array_equal(actual["realized_volume"].to_numpy(), expected)
+
+
 def test_backlog_penalty_trades_off_against_staffing_cost() -> None:
     demand = pd.DataFrame({"expected_volume": [12.5]})
 
@@ -203,6 +212,45 @@ def test_hourly_scenarios_are_repeatable_and_follow_input_order() -> None:
     assert first.shape == (50, 2)
     assert np.issubdtype(first.dtype, np.integer)
     np.testing.assert_array_equal(first, second)
+
+
+def test_shared_daily_intensity_preserves_means_and_adds_within_day_correlation() -> None:
+    demand = pd.DataFrame(
+        {
+            "day": [0, 0, 1],
+            "hour": [8, 9, 8],
+            "expected_volume": [25.0, 25.0, 25.0],
+        }
+    )
+    first = sample_hourly_demand_scenarios(
+        demand, scenarios=40_000, seed=19, daily_intensity_cv=0.4
+    )
+    second = sample_hourly_demand_scenarios(
+        demand, scenarios=40_000, seed=19, daily_intensity_cv=0.4
+    )
+
+    np.testing.assert_array_equal(first, second)
+    assert first.mean(axis=0) == pytest.approx([25, 25, 25], abs=0.35)
+    assert first[:, 0].var() == pytest.approx(125, abs=5)
+    same_day_correlation = np.corrcoef(first[:, 0], first[:, 1])[0, 1]
+    cross_day_correlation = np.corrcoef(first[:, 0], first[:, 2])[0, 1]
+    assert same_day_correlation > 0.7
+    assert abs(cross_day_correlation) < 0.03
+
+
+@pytest.mark.parametrize("daily_intensity_cv", [-0.1, np.nan, np.inf, True, "0.2", 1e200])
+def test_hourly_scenario_sampler_rejects_invalid_daily_intensity_cv(daily_intensity_cv) -> None:
+    error = (
+        TypeError
+        if isinstance(daily_intensity_cv, str) or daily_intensity_cv is True
+        else ValueError
+    )
+    with pytest.raises(error, match="daily_intensity_cv"):
+        sample_hourly_demand_scenarios(
+            pd.DataFrame({"day": [0], "expected_volume": [10.0]}),
+            scenarios=5,
+            daily_intensity_cv=daily_intensity_cv,
+        )
 
 
 @pytest.mark.parametrize(
