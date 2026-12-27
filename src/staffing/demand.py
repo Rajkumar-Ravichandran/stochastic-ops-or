@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -26,7 +28,66 @@ def generate_hourly_demand(
     return pd.DataFrame(rows)
 
 
-def simulate_realized(demand: pd.DataFrame, *, seed: int = 0) -> pd.DataFrame:
+def _daily_intensity_parameters(daily_intensity_cv: float) -> tuple[float, float] | None:
+    if not isinstance(daily_intensity_cv, (int, float)) or isinstance(daily_intensity_cv, bool):
+        raise TypeError("daily_intensity_cv must be a number")
+    if not math.isfinite(daily_intensity_cv) or daily_intensity_cv < 0:
+        raise ValueError("daily_intensity_cv must be finite and non-negative")
+    if daily_intensity_cv == 0:
+        return None
+    cv = float(daily_intensity_cv)
+    variance = cv * cv
+    shape = 1.0 / variance
+    if not math.isfinite(variance) or variance == 0 or not math.isfinite(shape) or shape == 0:
+        raise ValueError("daily_intensity_cv is outside the supported numeric range")
+    return shape, variance
+
+
+def _day_positions(demand: pd.DataFrame) -> list[np.ndarray]:
+    if "day" not in demand.columns:
+        return [np.arange(len(demand), dtype=int)]
+    return [
+        np.asarray(positions, dtype=int)
+        for positions in demand.groupby("day", sort=False, dropna=False).indices.values()
+    ]
+
+
+def _sample_demand_matrix(
+    demand: pd.DataFrame,
+    means: np.ndarray,
+    *,
+    scenarios: int,
+    seed: int,
+    daily_intensity_cv: float,
+) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    parameters = _daily_intensity_parameters(daily_intensity_cv)
+    if parameters is None:
+        return rng.poisson(means, size=(scenarios, len(demand)))
+
+    shape, scale = parameters
+    samples = np.empty((scenarios, len(demand)), dtype=np.int64)
+    for positions in _day_positions(demand):
+        intensity = rng.gamma(shape, scale, size=scenarios)
+        with np.errstate(over="ignore", invalid="ignore"):
+            rates = means[positions][None, :] * intensity[:, None]
+        if not np.isfinite(rates).all():
+            raise ValueError("daily intensity produced a non-finite Poisson rate")
+        try:
+            samples[:, positions] = rng.poisson(rates)
+        except ValueError as exc:
+            raise ValueError(
+                "daily intensity produced a Poisson rate outside the supported range"
+            ) from exc
+    return samples
+
+
+def simulate_realized(
+    demand: pd.DataFrame,
+    *,
+    seed: int = 0,
+    daily_intensity_cv: float = 0.0,
+) -> pd.DataFrame:
     if isinstance(seed, bool) or not isinstance(seed, int) or seed < 0:
         raise ValueError("seed must be a non-negative integer")
     if "expected_volume" not in demand.columns:
@@ -40,10 +101,15 @@ def simulate_realized(demand: pd.DataFrame, *, seed: int = 0) -> pd.DataFrame:
         or (expected < 0).any()
     ):
         raise ValueError("expected_volume must contain finite non-negative numbers")
-    rng = np.random.default_rng(seed)
     out = demand.copy()
     out["expected_volume"] = expected.astype(float)
-    out["realized_volume"] = rng.poisson(expected.astype(float))
+    out["realized_volume"] = _sample_demand_matrix(
+        demand,
+        expected.to_numpy(dtype=float),
+        scenarios=1,
+        seed=seed,
+        daily_intensity_cv=daily_intensity_cv,
+    )[0]
     return out
 
 
@@ -83,11 +149,15 @@ def sample_hourly_demand_scenarios(
     *,
     scenarios: int,
     seed: int = 0,
+    daily_intensity_cv: float = 0.0,
 ) -> np.ndarray:
-    """Draw independent Poisson demand rows in input order.
+    """Draw Poisson demand rows, optionally with one shared intensity per day.
 
     Each returned row is one simulated horizon. This function does not model
-    dependence between hours or days.
+    dependence between days. With a positive ``daily_intensity_cv``, a
+    Gamma-distributed multiplier with mean one and the given coefficient of
+    variation is shared by all hours in a day. This preserves each hour's
+    expected count and adds positive within-day dependence.
     """
     if not isinstance(demand, pd.DataFrame):
         raise TypeError("demand must be a pandas DataFrame")
@@ -103,5 +173,10 @@ def sample_hourly_demand_scenarios(
     means = expected.to_numpy(dtype=float)
     if expected.isna().any() or not np.isfinite(means).all() or (means < 0).any():
         raise ValueError("expected_volume must contain finite non-negative numbers")
-    rng = np.random.default_rng(seed)
-    return rng.poisson(means, size=(scenarios, len(demand)))
+    return _sample_demand_matrix(
+        demand,
+        means,
+        scenarios=scenarios,
+        seed=seed,
+        daily_intensity_cv=daily_intensity_cv,
+    )

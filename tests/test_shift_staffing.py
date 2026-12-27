@@ -373,6 +373,8 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
             "0.8",
             "--max-shortage-hours-per-day",
             "1",
+            "--daily-intensity-cv",
+            "0.35",
             "--mode",
             "scenario-shift",
             "--shift-lengths",
@@ -385,6 +387,8 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     report = json.loads(capsys.readouterr().out)
     assert report["staffing_mode"] == "scenario-shift"
     assert report["planning"]["scenarios"] == 10
+    assert report["planning"]["demand_model"] == "Gamma-Poisson counts with shared daily intensity"
+    assert report["planning"]["daily_intensity_cv"] == 0.35
     assert report["planning"]["constraint_scope"] == "per day, on the finite planning sample"
     assert report["planning"]["out_of_sample_guarantee"] is False
     assert report["validation"]["scenarios"] == 5
@@ -400,6 +404,8 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     [
         (["--mode", "scenario-shift", "--mc", "1"], "at least 2"),
         (["--mode", "scenario-shift", "--service-confidence", "0"], "service-confidence"),
+        (["--mode", "scenario-shift", "--daily-intensity-cv", "-0.1"], "daily-intensity-cv"),
+        (["--mode", "compare", "--daily-intensity-cv", "0.35"], "only be used"),
         (
             ["--mode", "scenario-shift", "--max-shortage-hours-per-day", "-1"],
             "max-shortage-hours-per-day",
