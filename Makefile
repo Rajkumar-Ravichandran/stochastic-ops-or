@@ -1,4 +1,4 @@
-.PHONY: check demo demo-shift demo-quantile install
+.PHONY: check demo demo-shift demo-quantile demo-scenario install
 
 PY ?= .venv/bin/python
 
@@ -19,3 +19,6 @@ demo-shift:
 
 demo-quantile:
 	$(PY) -m staffing.cli --mode quantile-shift --shift-lengths 4,6,8 --planning-mc 1000 --coverage-quantile 0.95 --mc 500
+
+demo-scenario:
+	$(PY) -m staffing.cli --mode scenario-shift --shift-lengths 4,6,8 --planning-mc 200 --service-confidence 0.95 --max-shortage-hours-per-day 1 --mc 500

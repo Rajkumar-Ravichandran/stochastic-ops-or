@@ -12,6 +12,7 @@ import numpy as np
 from staffing.demand import (
     estimate_hourly_demand_quantile,
     generate_hourly_demand,
+    sample_hourly_demand_scenarios,
     simulate_realized,
 )
 from staffing.optimize import (
@@ -19,7 +20,7 @@ from staffing.optimize import (
     simulate_service_level,
     solve_staffing,
 )
-from staffing.shift_optimize import solve_shift_staffing
+from staffing.shift_optimize import solve_chance_constrained_shift_staffing, solve_shift_staffing
 
 
 def _percentile(sorted_values: list[float], pct: float) -> float:
@@ -74,6 +75,48 @@ def _hourly_demand_coverage_rate(
     return float(np.mean(volume <= capacity))
 
 
+def _daily_capacity_compliance(
+    schedule,
+    realized,
+    *,
+    max_shortage_hours_per_day: int,
+    agents_per_contact: float = DEFAULT_AGENTS_PER_CONTACT,
+) -> list[bool]:
+    required_agents = np.ceil(
+        realized["realized_volume"].to_numpy(dtype=float) * agents_per_contact
+    )
+    under_capacity = schedule["agents"].to_numpy(dtype=int) < required_agents
+    if "day" in schedule:
+        day_groups = schedule.groupby("day", sort=False, dropna=False).indices.values()
+    else:
+        day_groups = [np.arange(len(schedule), dtype=int)]
+    return [
+        int(under_capacity[np.asarray(positions, dtype=int)].sum()) <= max_shortage_hours_per_day
+        for positions in day_groups
+    ]
+
+
+def _summarize_binary_outcomes(values: list[bool]) -> dict[str, float | int]:
+    successes = sum(values)
+    trials = len(values)
+    if trials == 0:
+        raise ValueError("at least one binary outcome is required")
+    rate = successes / trials
+    z = 1.96
+    denominator = 1 + z * z / trials
+    center = (rate + z * z / (2 * trials)) / denominator
+    radius = z * math.sqrt(rate * (1 - rate) / trials + z * z / (4 * trials * trials)) / denominator
+    return {
+        "passes": successes,
+        "trials": trials,
+        "rate": round(rate, 4),
+        "wilson_95": {
+            "low": round(max(0.0, center - radius), 4),
+            "high": round(min(1.0, center + radius), 4),
+        },
+    }
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="Stochastic staffing OR demo")
     parser.add_argument("--days", type=int, default=14)
@@ -81,9 +124,9 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--mc", type=int, default=200, help="Monte Carlo replications")
     parser.add_argument(
         "--mode",
-        choices=("hourly", "shift", "compare", "quantile-shift"),
+        choices=("hourly", "shift", "compare", "quantile-shift", "scenario-shift"),
         default="hourly",
-        help="hourly, expected-demand shift, paired comparison, or per-hour quantile shift planning",
+        help="hourly, expected shift, paired comparison, marginal quantile shift, or scenario-constrained shift",
     )
     parser.add_argument(
         "--shift-lengths",
@@ -105,6 +148,18 @@ def main(argv: list[str] | None = None) -> None:
         help="per-hour demand quantile for --mode quantile-shift (0, 1]",
     )
     parser.add_argument(
+        "--service-confidence",
+        type=float,
+        default=0.95,
+        help="planning-sample pass-rate target for --mode scenario-shift (0, 1]",
+    )
+    parser.add_argument(
+        "--max-shortage-hours-per-day",
+        type=int,
+        default=1,
+        help="maximum under-capacity hours in a passing scenario day",
+    )
+    parser.add_argument(
         "--schedule-out",
         type=Path,
         help="optional JSON file for hourly coverage and chosen shift assignments",
@@ -118,18 +173,25 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--seed must be a non-negative integer")
     if args.max_agents_per_start < 0:
         parser.error("--max-agents-per-start must be a non-negative integer")
-    if args.mode == "quantile-shift":
+    if args.mode in ("quantile-shift", "scenario-shift"):
         if args.mc < 2:
-            parser.error("--mc must be at least 2 for quantile-shift validation")
+            parser.error("--mc must be at least 2 for planning-mode validation")
         if args.planning_mc <= 0:
             parser.error("--planning-mc must be a positive integer")
-        if not math.isfinite(args.coverage_quantile) or not 0 < args.coverage_quantile <= 1:
-            parser.error("--coverage-quantile must be finite and in the range (0, 1]")
+    if args.mode == "quantile-shift" and (
+        not math.isfinite(args.coverage_quantile) or not 0 < args.coverage_quantile <= 1
+    ):
+        parser.error("--coverage-quantile must be finite and in the range (0, 1]")
+    if args.mode == "scenario-shift":
+        if not math.isfinite(args.service_confidence) or not 0 < args.service_confidence <= 1:
+            parser.error("--service-confidence must be finite and in the range (0, 1]")
+        if args.max_shortage_hours_per_day < 0:
+            parser.error("--max-shortage-hours-per-day must be non-negative")
 
     demand_seed = args.seed
     planning_seed = None
     validation_seeds = None
-    if args.mode == "quantile-shift":
+    if args.mode in ("quantile-shift", "scenario-shift"):
         demand_sequence, planning_sequence, validation_sequence = np.random.SeedSequence(
             args.seed
         ).spawn(3)
@@ -296,6 +358,126 @@ def main(argv: list[str] | None = None) -> None:
             "expected_shift": (expected_shift_schedule, expected_shift_opt),
             "quantile_shift": (quantile_shift_schedule, quantile_shift_opt),
         }
+    elif args.mode == "scenario-shift":
+        planning_scenarios = sample_hourly_demand_scenarios(
+            demand,
+            scenarios=args.planning_mc,
+            seed=planning_seed,
+        )
+        hourly_schedule, hourly_opt = solve_staffing(demand)
+        expected_shift_schedule, expected_shift_opt = solve_shift_staffing(
+            demand,
+            shift_lengths=args.shift_lengths,
+            max_agents_per_start=args.max_agents_per_start,
+        )
+        scenario_schedule, scenario_opt = solve_chance_constrained_shift_staffing(
+            demand,
+            planning_scenarios,
+            service_confidence=args.service_confidence,
+            max_shortage_hours_per_day=args.max_shortage_hours_per_day,
+            shift_lengths=args.shift_lengths,
+            max_agents_per_start=args.max_agents_per_start,
+        )
+        assert planning_seed is not None
+        assert validation_seeds is not None
+        schedules = {
+            "hourly": hourly_schedule,
+            "expected_shift": expected_shift_schedule,
+            "scenario_shift": scenario_schedule,
+        }
+        service_levels = {name: [] for name in schedules}
+        compliance = {name: [] for name in schedules}
+        paired_scenario_minus_expected = []
+        paired_scenario_minus_hourly = []
+        for validation_seed in validation_seeds:
+            realized = simulate_realized(demand, seed=validation_seed)
+            for name, schedule in schedules.items():
+                service_levels[name].append(
+                    simulate_service_level(schedule, realized)["service_level"]
+                )
+                compliance[name].extend(
+                    _daily_capacity_compliance(
+                        schedule,
+                        realized,
+                        max_shortage_hours_per_day=args.max_shortage_hours_per_day,
+                    )
+                )
+            paired_scenario_minus_expected.append(
+                service_levels["scenario_shift"][-1] - service_levels["expected_shift"][-1]
+            )
+            paired_scenario_minus_hourly.append(
+                service_levels["scenario_shift"][-1] - service_levels["hourly"][-1]
+            )
+
+        bootstrap_seed = int(
+            np.random.SeedSequence([args.seed, args.mc, args.planning_mc]).generate_state(
+                1, dtype=np.uint32
+            )[0]
+        )
+        service_summary = {
+            name: {
+                **_summarize_service_levels(values),
+                "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                    values, seed=bootstrap_seed + offset
+                ),
+            }
+            for offset, (name, values) in enumerate(service_levels.items())
+        }
+        report = {
+            "staffing_mode": "scenario-shift",
+            "planning": {
+                "demand_model": "independent Poisson counts by hour",
+                "scenarios": args.planning_mc,
+                "seed": planning_seed,
+                "confidence_target": args.service_confidence,
+                "max_shortage_hours_per_day": args.max_shortage_hours_per_day,
+                "constraint_scope": "per day, on the finite planning sample",
+                "out_of_sample_guarantee": False,
+            },
+            "validation": {
+                "scenarios": args.mc,
+                "seed_strategy": "independent NumPy SeedSequence child streams",
+                "seed_ids": validation_seeds,
+                "planning_validation_draws_disjoint": True,
+                "daily_capacity_compliance": {
+                    name: _summarize_binary_outcomes(values) for name, values in compliance.items()
+                },
+            },
+            "agent_hours": {
+                "hourly": int(hourly_schedule["agents"].sum()),
+                "expected_shift": expected_shift_opt["agent_hours"],
+                "scenario_shift": scenario_opt["agent_hours"],
+            },
+            "service_level": service_summary,
+            "paired_service_level_difference": {
+                "scenario_minus_expected_shift": {
+                    "mean": round(sum(paired_scenario_minus_expected) / args.mc, 4),
+                    "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                        paired_scenario_minus_expected, seed=bootstrap_seed + 10
+                    ),
+                },
+                "scenario_minus_hourly": {
+                    "mean": round(sum(paired_scenario_minus_hourly) / args.mc, 4),
+                    "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                        paired_scenario_minus_hourly, seed=bootstrap_seed + 11
+                    ),
+                },
+            },
+            "optimizers": {
+                "hourly": hourly_opt,
+                "expected_shift": {
+                    key: value for key, value in expected_shift_opt.items() if key != "shifts"
+                },
+                "scenario_shift": {
+                    key: value for key, value in scenario_opt.items() if key != "shifts"
+                },
+            },
+        }
+        plans = {
+            "hourly": (hourly_schedule, hourly_opt),
+            "expected_shift": (expected_shift_schedule, expected_shift_opt),
+            "scenario_shift": (scenario_schedule, scenario_opt),
+        }
     else:
         hourly_schedule, hourly_opt = solve_staffing(demand)
         shift_schedule, shift_opt = solve_shift_staffing(
@@ -364,6 +546,15 @@ def main(argv: list[str] | None = None) -> None:
         "hourly_cost_per_agent_hour": 35.0,
         "hourly_shortfall_cost_per_contact": 4.0,
         "shift_solver_time_limit_seconds": 30.0 if args.mode != "hourly" else None,
+        **(
+            {
+                "scenario_planning_scenarios": args.planning_mc,
+                "service_confidence": args.service_confidence,
+                "max_shortage_hours_per_day": args.max_shortage_hours_per_day,
+            }
+            if args.mode == "scenario-shift"
+            else {}
+        ),
     }
     print(json.dumps(report, indent=2))
 
