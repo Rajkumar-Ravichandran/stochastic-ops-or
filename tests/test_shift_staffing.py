@@ -169,6 +169,66 @@ def test_compare_mode_uses_paired_monte_carlo_replications(capsys) -> None:
     assert "shifts" not in report["shift_optimizer"]
 
 
+def test_quantile_shift_mode_reports_disjoint_validation_and_three_plans(capsys, tmp_path) -> None:
+    schedule_path = tmp_path / "quantile-plans.json"
+    main(
+        [
+            "--days",
+            "1",
+            "--seed",
+            "9",
+            "--mc",
+            "8",
+            "--planning-mc",
+            "100",
+            "--coverage-quantile",
+            "0.9",
+            "--mode",
+            "quantile-shift",
+            "--shift-lengths",
+            "4,8",
+            "--schedule-out",
+            str(schedule_path),
+        ]
+    )
+
+    report = json.loads(capsys.readouterr().out)
+    assert report["staffing_mode"] == "quantile-shift"
+    assert report["planning"]["scenarios"] == 100
+    assert report["planning"]["coverage_quantile"] == 0.9
+    assert report["validation"]["scenarios"] == 8
+    assert report["validation"]["planning_validation_draws_disjoint"] is True
+    validation_seeds = report["validation"]["seed_ids"]
+    assert len(validation_seeds) == 8
+    assert len(set(validation_seeds)) == 8
+    assert report["planning"]["seed"] != report["inputs"]["demand_seed"]
+    assert report["planning"]["seed"] not in validation_seeds
+    assert report["inputs"]["demand_seed"] not in validation_seeds
+    assert set(report["service_level"]) == {
+        "hourly",
+        "expected_shift",
+        "quantile_shift",
+    }
+    assert set(report["hourly_demand_coverage_rate"]) == set(report["service_level"])
+    assert "mean_ci95_conditional_on_plan" in report["service_level"]["quantile_shift"]
+    assert "quantile_minus_expected_shift" in report["paired_service_level_difference"]
+    assert report["inputs"]["planning_scenarios"] == 100
+    assert report["inputs"]["coverage_quantile"] == 0.9
+
+    plans = json.loads(schedule_path.read_text(encoding="utf-8"))["plans"]
+    assert set(plans) == {"hourly", "expected_shift", "quantile_shift"}
+    quantile_rows = plans["quantile_shift"]["hourly_coverage"]
+    assert len(quantile_rows) == 24
+    assert all("coverage_target_volume" in row for row in quantile_rows)
+    assert all("expected_volume" in row for row in quantile_rows)
+
+
+def test_quantile_shift_rejects_one_validation_replication() -> None:
+    with pytest.raises(SystemExit) as error:
+        main(["--mode", "quantile-shift", "--mc", "1"])
+    assert error.value.code == 2
+
+
 def test_checked_in_shift_comparison_report_is_reproducible(capsys) -> None:
     expected = json.loads(
         (Path(__file__).parents[1] / "reports" / "shift-comparison-seed0-200.json").read_text(
@@ -186,6 +246,35 @@ def test_checked_in_shift_comparison_report_is_reproducible(capsys) -> None:
             "200",
             "--mode",
             "compare",
+            "--shift-lengths",
+            "4,6,8",
+        ]
+    )
+
+    assert json.loads(capsys.readouterr().out) == expected
+
+
+def test_checked_in_quantile_report_is_reproducible(capsys) -> None:
+    expected = json.loads(
+        (Path(__file__).parents[1] / "reports" / "quantile-shift-seed0-200.json").read_text(
+            encoding="utf-8"
+        )
+    )
+
+    main(
+        [
+            "--days",
+            "14",
+            "--seed",
+            "0",
+            "--planning-mc",
+            "1000",
+            "--coverage-quantile",
+            "0.95",
+            "--mc",
+            "200",
+            "--mode",
+            "quantile-shift",
             "--shift-lengths",
             "4,6,8",
         ]

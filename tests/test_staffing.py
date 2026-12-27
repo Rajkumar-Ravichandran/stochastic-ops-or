@@ -3,7 +3,11 @@ import pandas as pd
 import pulp
 import pytest
 
-from staffing.demand import generate_hourly_demand, simulate_realized
+from staffing.demand import (
+    estimate_hourly_demand_quantile,
+    generate_hourly_demand,
+    simulate_realized,
+)
 from staffing.optimize import simulate_service_level, solve_staffing
 
 
@@ -173,6 +177,62 @@ def test_realized_demand_rejects_invalid_expected_volume(value) -> None:
 def test_realized_demand_rejects_empty_input() -> None:
     with pytest.raises(ValueError, match="demand must include at least one row"):
         simulate_realized(pd.DataFrame({"expected_volume": []}))
+
+
+def test_hourly_demand_quantile_is_repeatable_and_preserves_row_order() -> None:
+    demand = pd.DataFrame({"hour": [9, 8], "expected_volume": [30.0, 10.0]}, index=[4, 2])
+
+    first = estimate_hourly_demand_quantile(demand, planning_scenarios=1000, quantile=0.95, seed=17)
+    second = estimate_hourly_demand_quantile(
+        demand, planning_scenarios=1000, quantile=0.95, seed=17
+    )
+
+    np.testing.assert_array_equal(first, second)
+    assert first.shape == (2,)
+    assert first.dtype == np.int64
+    assert first[0] > first[1]
+
+
+def test_hourly_demand_quantile_is_monotone_and_zero_stays_zero() -> None:
+    demand = pd.DataFrame({"expected_volume": [0.0, 10.0]})
+
+    low = estimate_hourly_demand_quantile(demand, planning_scenarios=500, quantile=0.5, seed=3)
+    high = estimate_hourly_demand_quantile(demand, planning_scenarios=500, quantile=0.95, seed=3)
+
+    assert low[0] == high[0] == 0
+    assert (high >= low).all()
+
+
+@pytest.mark.parametrize("value", [-1, np.nan, np.inf, "bad"])
+def test_hourly_demand_quantile_rejects_invalid_expected_volume(value) -> None:
+    with pytest.raises(
+        ValueError, match="expected_volume must contain finite non-negative numbers"
+    ):
+        estimate_hourly_demand_quantile(
+            pd.DataFrame({"expected_volume": [value]}),
+            planning_scenarios=10,
+            quantile=0.95,
+        )
+
+
+@pytest.mark.parametrize(
+    ("kwargs", "error", "message"),
+    [
+        ({"planning_scenarios": 0, "quantile": 0.95}, ValueError, "positive integer"),
+        ({"planning_scenarios": True, "quantile": 0.95}, ValueError, "positive integer"),
+        ({"planning_scenarios": 10, "quantile": 0}, ValueError, "range"),
+        ({"planning_scenarios": 10, "quantile": np.inf}, ValueError, "finite"),
+        ({"planning_scenarios": 10, "quantile": "0.95"}, TypeError, "must be a number"),
+        (
+            {"planning_scenarios": 10, "quantile": 0.95, "seed": -1},
+            ValueError,
+            "non-negative integer",
+        ),
+    ],
+)
+def test_hourly_demand_quantile_rejects_invalid_parameters(kwargs, error, message) -> None:
+    with pytest.raises(error, match=message):
+        estimate_hourly_demand_quantile(pd.DataFrame({"expected_volume": [10.0]}), **kwargs)
 
 
 def test_cli_rejects_zero_monte_carlo_runs() -> None:
