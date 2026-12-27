@@ -30,8 +30,11 @@
   "inputs": {
     "days": 14,
     "seed": 0,
+    "demand_seed": 0,
     "monte_carlo_runs": 200,
     "mode": "compare",
+    "planning_scenarios": null,
+    "coverage_quantile": null,
     "shift_lengths": [
       4,
       6,
