@@ -43,6 +43,33 @@ pay premiums, queue carryover, or service-time distributions. See
 limits. The [seeded comparison report](reports/shift-comparison-seed0-200.json)
 records one synthetic 14-day run.
 
+## Quantile-based shift planning
+
+The `quantile-shift` mode estimates an empirical demand quantile for each hour
+from independent Poisson planning draws. CP-SAT then builds fixed-length shifts
+to cover those hourly targets. It evaluates the plan and both baselines on a
+separate set of seeded validation draws:
+
+```bash
+staffing --mode quantile-shift --days 14 --seed 0 --planning-mc 1000 \
+  --coverage-quantile 0.95 --mc 200 --shift-lengths 4,6,8 \
+  --schedule-out output/quantile-plan.json
+```
+
+The quantile is a marginal target for each hour. A 95th-percentile target for
+each hour does not give a 95% guarantee for the full day. The report separates
+contact-weighted service level from the share of hours where planned capacity
+covers all realized demand. It also reports paired service-level differences
+and bootstrap intervals for mean service conditional on the fitted plan. They
+describe validation Monte Carlo uncertainty. They exclude variation from the
+finite planning sample and uncertainty in a real forecast.
+
+The saved [quantile-shift report](reports/quantile-shift-seed0-200.json) uses
+synthetic demand, 1,000 planning draws, and 200 validation draws. In that run,
+quantile shifts used 1,772 agent-hours and had mean simulated contact-weighted
+service of 0.9993. Expected-demand shifts used 1,468 hours and had mean service
+of 0.9830. This result does not establish performance for a real operation.
+
 The demand is synthetic. Neither plan models queue carryover, service times,
 shrinkage, or skill groups. Review [PLAN.md](PLAN.md) and
 [CASE_STUDY.md](CASE_STUDY.md) for the method and its limits.

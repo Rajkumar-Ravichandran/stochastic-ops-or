@@ -25,6 +25,30 @@ These are draw percentiles, not a confidence interval.
 The complete reproducible summary is in
 [reports/shift-comparison-seed0-200.json](reports/shift-comparison-seed0-200.json).
 
+## Quantile-shift extension
+
+The quantile-shift mode draws 1,000 planning scenarios from the same hourly
+Poisson model and uses the empirical 95th percentile for each hour. It then
+plans 4-, 6-, and 8-hour shifts. It evaluates the plan, expected-demand shifts,
+and the hourly baseline on 200 shared validation draws with seeds separate
+from planning.
+
+For seed 0, the quantile-shift plan uses 1,772 agent-hours. Its mean simulated
+contact-weighted service is 0.9993, compared with 0.9830 for expected-demand
+shifts. Its mean hourly demand-coverage rate is 0.9909. The quantile plan uses
+304 more agent-hours, or about 21% more, than expected-demand shifts. The mean
+paired service difference is 0.0163. The conditional bootstrap 95% interval
+for this mean difference is 0.0159 to 0.0166 under the simulated validation
+process and the one fitted quantile plan. It does not include uncertainty from
+the finite planning sample.
+
+The 95th percentile applies to each hour separately. It is not a 95% daily
+coverage guarantee. High simulated service follows from synthetic Poisson
+demand and a fixed linear capacity ratio. These results do not predict
+performance with operational data. See
+[the saved report](reports/quantile-shift-seed0-200.json) for all inputs and
+baseline results.
+
 ## Interpretation
 
 The service-level percentiles summarize outcomes within the simulated draws.
