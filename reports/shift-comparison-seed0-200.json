@@ -1,0 +1,47 @@
+{
+  "staffing_mode": "compare",
+  "monte_carlo_runs": 200,
+  "agent_hours": {
+    "hourly": 1155,
+    "shift": 1494
+  },
+  "service_level": {
+    "hourly": {
+      "mean": 0.9023,
+      "p05": 0.8942
+    },
+    "shift": {
+      "mean": 0.9837,
+      "p05": 0.9798
+    }
+  },
+  "paired_shift_minus_hourly": {
+    "mean": 0.0814,
+    "p05": 0.0751,
+    "p95": 0.0875
+  },
+  "shift_optimizer": {
+    "status": "OPTIMAL",
+    "optimality_proven": true,
+    "solver": "CP-SAT",
+    "agent_hours": 1494,
+    "shift_count": 215
+  },
+  "inputs": {
+    "days": 14,
+    "seed": 0,
+    "monte_carlo_runs": 200,
+    "mode": "compare",
+    "shift_lengths": [
+      4,
+      6,
+      8
+    ],
+    "max_agents_per_start": 50,
+    "agents_per_contact": 0.08,
+    "hourly_max_agents": 50,
+    "hourly_cost_per_agent_hour": 35.0,
+    "hourly_shortfall_cost_per_contact": 4.0,
+    "shift_solver_time_limit_seconds": 30.0
+  }
+}

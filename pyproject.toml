@@ -13,7 +13,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-dev = ["pytest>=8.0", "ruff>=0.6"]
+dev = ["pytest>=8.0", "ruff>=0.6", "ortools==9.15.6755"]
+ortools = ["ortools==9.15.6755"]
 
 [project.scripts]
 staffing = "staffing.cli:main"
