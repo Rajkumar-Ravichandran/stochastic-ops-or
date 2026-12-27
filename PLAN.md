@@ -50,6 +50,14 @@ confidence target describes the finite training sample. Independent validation
 rates are reported with Wilson intervals. Neither result is an operational
 probability guarantee.
 
+Scenario-shift defaults to independent hourly Poisson counts. Its optional
+`daily_intensity_cv` parameter draws one mean-one Gamma multiplier per day and
+shares it across that day's hourly Poisson rates. This preserves each hourly
+mean and adds positive within-day covariance. Multipliers remain independent
+across days. The coefficient is a sensitivity assumption, not an estimate from
+observed demand. The full model and reproduction command are in
+`docs/scenario-chance-constrained-staffing.md`.
+
 ## Model limits
 
 - The hourly baseline optimizes each hour independently. The shift model
@@ -63,12 +71,13 @@ probability guarantee.
 - Hourly demand coverage measures the fraction of hourly slots where planned
   linear capacity meets or exceeds realized volume. It weights each hour
   equally, while contact-weighted service weights each contact equally.
-- The quantile target comes from synthetic Poisson demand. Hours are simulated
-  independently. The method does not model dependence across hours or days,
-  forecast error, uncertain rates, queue carryover, or staffing recourse.
-- Scenario-shift also uses independent Poisson hourly demand. Its pass rule is
-  a whole-agent capacity check. It does not bound shortage severity within an
-  allowed shortage hour.
+- The quantile target comes from synthetic independent Poisson demand. It does
+  not model dependence across hours or days, forecast error, uncertain rates,
+  queue carryover, or staffing recourse.
+- Scenario-shift can use an optional shared daily intensity, but it does not
+  model dependence across days, queue carryover, or changing hourly rate
+  profiles. Its pass rule is a whole-agent capacity check. It does not bound
+  shortage severity within an allowed shortage hour.
 
 Use the output to study the difference between a plan based on expected demand
 and outcomes under demand variation. Do not use it as a real staffing

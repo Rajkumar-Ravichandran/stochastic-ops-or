@@ -17,10 +17,20 @@ that sample. It does not certify the probability of future service.
 
 ## Planning and validation
 
-`sample_hourly_demand_scenarios` draws a matrix of independent Poisson counts
-from each row's expected volume. The optimizer receives the full hourly paths.
-This keeps the joint hourly pattern in each sampled day. The current generator
-does not model correlation across hours or days.
+`sample_hourly_demand_scenarios` draws a matrix of Poisson counts from each
+row's expected volume. The default `--daily-intensity-cv 0` keeps hourly draws
+independent. A positive value enables an optional Gamma-Poisson sensitivity
+model. For each day, the model draws one multiplier
+`Lambda_d ~ Gamma(shape=1/CV^2, scale=CV^2)`. It then draws hourly volume as
+`Y_dh | Lambda_d ~ Poisson(expected_dh * Lambda_d)`. This keeps each hour's
+unconditional expected count unchanged and gives hours on the same day positive
+covariance `CV^2 * expected_dh * expected_dk`. The daily multipliers are
+independent across days. Each hour's marginal distribution is negative
+binomial with variance `expected_dh + CV^2 * expected_dh^2`.
+
+The coefficient of variation is a user-selected assumption. This project has
+no observed data to calibrate it. Use the model for sensitivity analysis, not
+as evidence that real demand has this correlation.
 
 The CLI creates separate NumPy `SeedSequence` streams for the expected-volume
 curve, planning scenarios, and validation scenarios. It compares three plans
@@ -39,6 +49,9 @@ The saved 99% case study can be reproduced with:
 ```
 
 Use `--service-confidence 0.98` to reproduce the paired 98% sensitivity run.
+To test within-day demand dependence, add `--daily-intensity-cv 0.35`. The
+coefficient must be finite and non-negative. A value of zero uses the default
+independent hourly Poisson model.
 
 The report includes contact-weighted service, daily capacity-compliance rates,
 Wilson intervals for the compliance rates, and paired bootstrap intervals for
@@ -53,9 +66,10 @@ from contact-weighted service level. A day can pass the configured shortage
 rule while still having a small amount of unserved contact volume in an allowed
 shortage hour.
 
-The demand is synthetic. The model assumes independent Poisson hourly demand
-and a fixed contacts-per-agent ratio. It does not include forecast error,
-correlated demand, queue carryover, service-time distributions, skill groups,
-breaks, availability, or schedule recourse. A real staffing decision needs
-calibrated demand data and operational constraints. The results in this project
-are for method comparison and learning.
+The demand is synthetic and uses a fixed contacts-per-agent ratio. The
+independent default does not include forecast error or correlation. The
+optional Gamma-Poisson sensitivity model includes one shared daily demand
+factor, but it does not include queue carryover, service-time distributions,
+skill groups, breaks, availability, or schedule recourse. A real staffing
+decision needs calibrated demand data and operational constraints. The results
+in this project are for method comparison and learning.
