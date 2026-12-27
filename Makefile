@@ -1,4 +1,4 @@
-.PHONY: check demo install
+.PHONY: check demo demo-shift install
 
 PY ?= .venv/bin/python
 
@@ -13,3 +13,6 @@ check:
 
 demo:
 	$(PY) -m staffing.cli --mc 500
+
+demo-shift:
+	$(PY) -m staffing.cli --mode compare --shift-lengths 4,6,8 --mc 200
