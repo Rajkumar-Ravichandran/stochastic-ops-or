@@ -6,6 +6,7 @@ import pytest
 from staffing.demand import (
     estimate_hourly_demand_quantile,
     generate_hourly_demand,
+    sample_hourly_demand_scenarios,
     simulate_realized,
 )
 from staffing.optimize import simulate_service_level, solve_staffing
@@ -191,6 +192,28 @@ def test_hourly_demand_quantile_is_repeatable_and_preserves_row_order() -> None:
     assert first.shape == (2,)
     assert first.dtype == np.int64
     assert first[0] > first[1]
+
+
+def test_hourly_scenarios_are_repeatable_and_follow_input_order() -> None:
+    demand = pd.DataFrame({"expected_volume": [30.0, 10.0]}, index=[9, 2])
+
+    first = sample_hourly_demand_scenarios(demand, scenarios=50, seed=31)
+    second = sample_hourly_demand_scenarios(demand, scenarios=50, seed=31)
+
+    assert first.shape == (50, 2)
+    assert np.issubdtype(first.dtype, np.integer)
+    np.testing.assert_array_equal(first, second)
+
+
+@pytest.mark.parametrize(
+    ("scenarios", "seed", "message"),
+    [(0, 0, "positive integer"), (True, 0, "positive integer"), (4, -1, "non-negative integer")],
+)
+def test_hourly_scenario_sampler_rejects_invalid_controls(scenarios, seed, message) -> None:
+    demand = pd.DataFrame({"expected_volume": [10.0]})
+
+    with pytest.raises(ValueError, match=message):
+        sample_hourly_demand_scenarios(demand, scenarios=scenarios, seed=seed)
 
 
 def test_hourly_demand_quantile_is_monotone_and_zero_stays_zero() -> None:
