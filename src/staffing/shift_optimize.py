@@ -215,6 +215,14 @@ def _solve_shift_staffing(
     if status not in (cp_model.OPTIMAL, cp_model.FEASIBLE):
         raise RuntimeError(f"shift optimizer did not find a feasible schedule: {status_name}")
 
+    composite_objective = round(solver.objective_value)
+    composite_best_bound = (
+        float(composite_objective)
+        if status == cp_model.OPTIMAL
+        else min(float(solver.best_objective_bound), float(composite_objective))
+    )
+    composite_gap = max(0.0, composite_objective - composite_best_bound)
+
     coverage = [0] * len(demand)
     assignments: list[dict[str, int]] = []
     for (group_index, start, length), variable in shift_vars.items():
@@ -241,6 +249,11 @@ def _solve_shift_staffing(
         "status": status_name,
         "optimality_proven": status == cp_model.OPTIMAL,
         "solver": "CP-SAT",
+        "solver_wall_time_seconds": round(float(solver.wall_time), 6),
+        "composite_objective_value": composite_objective,
+        "composite_best_objective_bound": round(composite_best_bound, 6),
+        "composite_objective_gap": round(composite_gap, 6),
+        "composite_relative_gap": round(composite_gap / max(1, abs(composite_objective)), 8),
         "agent_hours": total_agent_hours,
         "shift_count": total_shifts,
         "shifts": assignments,
@@ -366,6 +379,7 @@ def solve_chance_constrained_shift_staffing(
     assignments: list[dict[str, int]] = []
     day_results: list[dict[str, Any]] = []
     statuses = []
+    diagnostics: list[dict[str, Any]] = []
     for positions in groups:
         day_schedule, day_meta = _solve_shift_staffing(
             demand.iloc[positions].copy(),
@@ -383,6 +397,18 @@ def solve_chance_constrained_shift_staffing(
         assignments.extend(day_meta["shifts"])
         day_results.extend(day_meta["scenario_chance_constraint"]["training_results_by_day"])
         statuses.append(day_meta["status"])
+        diagnostics.append(
+            {
+                "day": day_meta["scenario_chance_constraint"]["training_results_by_day"][0]["day"],
+                "status": day_meta["status"],
+                "optimality_proven": day_meta["optimality_proven"],
+                "solver_wall_time_seconds": day_meta["solver_wall_time_seconds"],
+                "composite_objective_value": day_meta["composite_objective_value"],
+                "composite_best_objective_bound": day_meta["composite_best_objective_bound"],
+                "composite_objective_gap": day_meta["composite_objective_gap"],
+                "composite_relative_gap": day_meta["composite_relative_gap"],
+            }
+        )
 
     result = demand.copy()
     result["required_agents"] = required_counts
@@ -394,6 +420,10 @@ def solve_chance_constrained_shift_staffing(
         "status": "OPTIMAL" if all(status == "OPTIMAL" for status in statuses) else "FEASIBLE",
         "optimality_proven": all(status == "OPTIMAL" for status in statuses),
         "solver": "CP-SAT",
+        "solver_wall_time_seconds": round(
+            sum(day["solver_wall_time_seconds"] for day in diagnostics), 6
+        ),
+        "daily_solver_diagnostics": diagnostics,
         "agent_hours": agent_hours,
         "shift_count": shift_count,
         "shifts": assignments,

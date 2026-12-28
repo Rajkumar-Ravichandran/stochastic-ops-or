@@ -24,6 +24,11 @@
     "status": "OPTIMAL",
     "optimality_proven": true,
     "solver": "CP-SAT",
+    "solver_wall_time_seconds": 0.200321,
+    "composite_objective_value": 25100909,
+    "composite_best_objective_bound": 25100909.0,
+    "composite_objective_gap": 0.0,
+    "composite_relative_gap": 0.0,
     "agent_hours": 1494,
     "shift_count": 215
   },
