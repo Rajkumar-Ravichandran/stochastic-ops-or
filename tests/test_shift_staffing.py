@@ -42,6 +42,49 @@ def test_shift_optimizer_covers_hourly_requirements_and_minimizes_paid_hours() -
     )
 
 
+def test_shift_optimizer_reports_gap_for_feasible_solution_without_proof(monkeypatch) -> None:
+    from ortools.sat.python import cp_model
+
+    real_solver_type = cp_model.CpSolver
+
+    class FeasibleSolver:
+        def __init__(self) -> None:
+            self._solver = real_solver_type()
+            self.parameters = self._solver.parameters
+
+        def solve(self, model):
+            self._solver.solve(model)
+            self.wall_time = self._solver.wall_time
+            return cp_model.FEASIBLE
+
+        @property
+        def objective_value(self):
+            return self._solver.objective_value
+
+        @property
+        def best_objective_bound(self):
+            return max(0.0, self._solver.best_objective_bound - 100.0)
+
+        def status_name(self, status):
+            return "FEASIBLE"
+
+        def value(self, variable):
+            return self._solver.value(variable)
+
+    monkeypatch.setattr(cp_model, "CpSolver", FeasibleSolver)
+    demand = pd.DataFrame({"hour": [8, 9], "expected_volume": [12.5, 0.0]})
+
+    schedule, meta = solve_shift_staffing(demand, shift_lengths=(1,))
+
+    assert meta["status"] == "FEASIBLE"
+    assert meta["optimality_proven"] is False
+    assert meta["composite_objective_gap"] == pytest.approx(
+        meta["composite_objective_value"] - meta["composite_best_objective_bound"]
+    )
+    assert meta["composite_objective_gap"] > 0
+    assert schedule["agents"].tolist() == [1, 0]
+
+
 def test_shift_optimizer_keeps_day_boundaries() -> None:
     demand = pd.DataFrame(
         {
