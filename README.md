@@ -104,5 +104,12 @@ multiplier across hours in each day. This keeps hourly expected demand fixed
 while adding within-day correlation. The coefficient is an uncalibrated user
 assumption. The model still does not include forecast error, queue carryover,
 service times, staff availability, or operational recourse.
+
+The optimizer section reports the CP-SAT status, proof flag, and solve time.
+Scenario mode also reports each day's composite objective bound and gap.
+`FEASIBLE` means CP-SAT found a valid schedule but did not prove optimality.
+The composite objective prioritizes agent-hours, then shift count. Its gap is
+in weighted objective units, not agent-hours. Solve time varies between runs
+and machines.
 See [scenario-constrained staffing](docs/scenario-chance-constrained-staffing.md)
 for the exact constraint and interpretation.

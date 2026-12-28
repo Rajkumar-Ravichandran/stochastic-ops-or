@@ -295,6 +295,11 @@
       "status": "OPTIMAL",
       "optimality_proven": true,
       "solver": "CP-SAT",
+      "solver_wall_time_seconds": 0.165087,
+      "composite_objective_value": 24664079,
+      "composite_best_objective_bound": 24664079.0,
+      "composite_objective_gap": 0.0,
+      "composite_relative_gap": 0.0,
       "agent_hours": 1468,
       "shift_count": 211
     },
@@ -302,6 +307,11 @@
       "status": "OPTIMAL",
       "optimality_proven": true,
       "solver": "CP-SAT",
+      "solver_wall_time_seconds": 0.063773,
+      "composite_objective_value": 29771622,
+      "composite_best_objective_bound": 29771622.0,
+      "composite_objective_gap": 0.0,
+      "composite_relative_gap": 0.0,
       "agent_hours": 1772,
       "shift_count": 250
     }

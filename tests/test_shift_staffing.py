@@ -33,6 +33,13 @@ def test_shift_optimizer_covers_hourly_requirements_and_minimizes_paid_hours() -
     assert meta["agent_hours"] == 4
     assert meta["shift_count"] == 2
     assert all(shift["start_hour"] in range(8, 12) for shift in meta["shifts"])
+    assert meta["solver_wall_time_seconds"] >= 0
+    assert meta["composite_objective_gap"] == 0
+    assert meta["composite_relative_gap"] == 0
+    assert meta["composite_objective_value"] == meta["composite_best_objective_bound"]
+    assert meta["composite_objective_gap"] == pytest.approx(
+        max(0, meta["composite_objective_value"] - meta["composite_best_objective_bound"])
+    )
 
 
 def test_shift_optimizer_keeps_day_boundaries() -> None:
@@ -175,6 +182,11 @@ def test_chance_constraint_is_per_day_and_preserves_input_row_order() -> None:
     days = meta["scenario_chance_constraint"]["training_results_by_day"]
     assert [day["day"] for day in days] == [1, 0]
     assert all(day["failure_scenarios"] == 0 for day in days)
+    day_diagnostics = meta["daily_solver_diagnostics"]
+    assert [day["day"] for day in day_diagnostics] == [1, 0]
+    assert meta["solver_wall_time_seconds"] == pytest.approx(
+        sum(day["solver_wall_time_seconds"] for day in day_diagnostics)
+    )
 
 
 def test_chance_constrained_optimizer_reports_infeasible_capacity() -> None:
@@ -395,6 +407,12 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     assert report["validation"]["planning_validation_draws_disjoint"] is True
     assert report["validation"]["daily_capacity_compliance"]["scenario_shift"]["trials"] == 5
     assert report["optimizers"]["scenario_shift"]["scenario_chance_constraint"]
+    scenario_optimizer = report["optimizers"]["scenario_shift"]
+    assert scenario_optimizer["solver_wall_time_seconds"] >= 0
+    assert len(scenario_optimizer["daily_solver_diagnostics"]) == 1
+    day_diagnostic = scenario_optimizer["daily_solver_diagnostics"][0]
+    assert day_diagnostic["composite_objective_gap"] >= 0
+    assert 0 <= day_diagnostic["composite_relative_gap"] <= 1
     plans = json.loads(schedule_path.read_text(encoding="utf-8"))["plans"]
     assert set(plans) == {"hourly", "expected_shift", "scenario_shift"}
 
@@ -418,7 +436,7 @@ def test_scenario_shift_cli_rejects_invalid_inputs(arguments, message) -> None:
     assert error.value.code == 2
 
 
-def test_checked_in_shift_comparison_report_is_reproducible(capsys) -> None:
+def test_checked_in_shift_comparison_report_is_reproducible_except_runtime(capsys) -> None:
     expected = json.loads(
         (Path(__file__).parents[1] / "reports" / "shift-comparison-seed0-200.json").read_text(
             encoding="utf-8"
@@ -440,10 +458,13 @@ def test_checked_in_shift_comparison_report_is_reproducible(capsys) -> None:
         ]
     )
 
-    assert json.loads(capsys.readouterr().out) == expected
+    actual = json.loads(capsys.readouterr().out)
+    _remove_nondeterministic_solver_times(actual)
+    _remove_nondeterministic_solver_times(expected)
+    assert actual == expected
 
 
-def test_checked_in_quantile_report_is_reproducible(capsys) -> None:
+def test_checked_in_quantile_report_is_reproducible_except_runtime(capsys) -> None:
     expected = json.loads(
         (Path(__file__).parents[1] / "reports" / "quantile-shift-seed0-200.json").read_text(
             encoding="utf-8"
@@ -469,7 +490,20 @@ def test_checked_in_quantile_report_is_reproducible(capsys) -> None:
         ]
     )
 
-    assert json.loads(capsys.readouterr().out) == expected
+    actual = json.loads(capsys.readouterr().out)
+    _remove_nondeterministic_solver_times(actual)
+    _remove_nondeterministic_solver_times(expected)
+    assert actual == expected
+
+
+def _remove_nondeterministic_solver_times(value) -> None:
+    if isinstance(value, dict):
+        value.pop("solver_wall_time_seconds", None)
+        for nested in value.values():
+            _remove_nondeterministic_solver_times(nested)
+    elif isinstance(value, list):
+        for nested in value:
+            _remove_nondeterministic_solver_times(nested)
 
 
 def test_cli_rejects_invalid_shift_lengths() -> None:
