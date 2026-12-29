@@ -16,6 +16,12 @@ The report compares agent cost and expected shortfall with the mean and fifth
 percentile service level from repeated simulations. The fifth percentile is a
 simulation summary, not a confidence bound.
 
+Scenario mode reports capacity compliance for each simulated day, as well as
+the pooled rate. It also shows the planning-sample compliance rate and the
+validation-minus-training difference for each day. This makes day-level
+generalization gaps visible. Wilson intervals describe validation sampling
+uncertainty; they do not provide an operational service guarantee.
+
 The hourly optimizer remains the default. An optional shift-based mode uses
 OR-Tools CP-SAT to cover expected hourly staffing needs with fixed-length
 shifts. It minimizes paid agent-hours, then the number of shifts. Each day is
