@@ -4,6 +4,7 @@ An offline staffing optimization example. It compares hourly agent counts and
 fixed-length shift coverage from expected demand, then measures service level
 under simulated Poisson demand.
 The model is designed for learning and analysis, not for production staffing.
+Requires Python 3.14 or later.
 
 ```bash
 python3 -m venv .venv && source .venv/bin/activate
