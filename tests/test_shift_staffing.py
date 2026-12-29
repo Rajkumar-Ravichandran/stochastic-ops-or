@@ -430,6 +430,8 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
             "1",
             "--daily-intensity-cv",
             "0.35",
+            "--validation-daily-intensity-cv",
+            "0.0",
             "--mode",
             "scenario-shift",
             "--shift-lengths",
@@ -444,6 +446,17 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     assert report["planning"]["scenarios"] == 10
     assert report["planning"]["demand_model"] == "Gamma-Poisson counts with shared daily intensity"
     assert report["planning"]["daily_intensity_cv"] == 0.35
+    assert report["validation"]["daily_intensity_cv"] == 0.0
+    assert report["validation"]["demand_model"] == "independent Poisson counts by hour"
+    assert report["validation"]["demand_model_matches_planning"] is False
+    assert (
+        "includes model shift"
+        in report["validation"]["training_validation_difference_interpretation"]
+    )
+    assert report["validation"]["validation_seed_ids_reused_across_cv_values"] is True
+    assert report["validation"]["validation_draws_paired_across_cv_values"] is False
+    assert report["validation"]["plans_fit_once_for_all_cv_values"] is True
+    assert len(report["validation"]["sensitivity"]) == 1
     assert report["planning"]["constraint_scope"] == "per day, on the finite planning sample"
     assert report["planning"]["out_of_sample_guarantee"] is False
     assert report["validation"]["scenarios"] == 5
@@ -474,12 +487,137 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     assert set(plans) == {"hourly", "expected_shift", "scenario_shift"}
 
 
+def test_validation_cv_override_does_not_change_planning_or_schedule(capsys, tmp_path) -> None:
+    common = [
+        "--days",
+        "2",
+        "--seed",
+        "31",
+        "--mc",
+        "6",
+        "--planning-mc",
+        "12",
+        "--daily-intensity-cv",
+        "0.35",
+        "--mode",
+        "scenario-shift",
+        "--shift-lengths",
+        "1",
+    ]
+    reports = []
+    schedules = []
+    for validation_cv in ("0.0", "0.7", "0.7"):
+        schedule_path = tmp_path / f"scenario-plan-{len(reports)}.json"
+        main(
+            [
+                *common,
+                "--validation-daily-intensity-cv",
+                validation_cv,
+                "--schedule-out",
+                str(schedule_path),
+            ]
+        )
+        reports.append(json.loads(capsys.readouterr().out))
+        schedules.append(json.loads(schedule_path.read_text(encoding="utf-8")))
+
+    assert reports[0]["planning"] == reports[1]["planning"]
+    assert (
+        reports[0]["optimizers"]["scenario_shift"]["scenario_chance_constraint"]
+        == (reports[1]["optimizers"]["scenario_shift"]["scenario_chance_constraint"])
+    )
+    assert schedules[0]["plans"] == schedules[1]["plans"]
+    assert reports[1]["validation"] == reports[2]["validation"]
+    assert reports[1]["service_level"] == reports[2]["service_level"]
+
+
+def test_validation_cv_grid_reuses_one_fit_and_reports_each_distribution(capsys) -> None:
+    main(
+        [
+            "--days",
+            "2",
+            "--seed",
+            "41",
+            "--mc",
+            "6",
+            "--planning-mc",
+            "12",
+            "--daily-intensity-cv",
+            "0.35",
+            "--validation-daily-intensity-cv",
+            "0.0",
+            "--validation-daily-intensity-cv",
+            "0.35",
+            "--validation-daily-intensity-cv",
+            "0.7",
+            "--mode",
+            "scenario-shift",
+            "--shift-lengths",
+            "1",
+        ]
+    )
+
+    report = json.loads(capsys.readouterr().out)
+    validation = report["validation"]
+    assert validation["plans_fit_once_for_all_cv_values"] is True
+    assert validation["primary_daily_intensity_cv"] == 0.0
+    assert [entry["daily_intensity_cv"] for entry in validation["sensitivity"]] == [
+        0.0,
+        0.35,
+        0.7,
+    ]
+    assert [entry["demand_model_matches_planning"] for entry in validation["sensitivity"]] == [
+        False,
+        True,
+        False,
+    ]
+    for entry in validation["sensitivity"]:
+        assert entry["daily_capacity_compliance"]["scenario_shift"]["trials"] == 12
+        assert entry["daily_capacity_compliance_by_day"]["scenario_shift"]
+        assert all(
+            result["trials"] == 6
+            for result in entry["daily_capacity_compliance_by_day"]["scenario_shift"]
+        )
+        assert "service_level" in entry
+    assert report["service_level"] == validation["sensitivity"][0]["service_level"]
+    assert (
+        validation["daily_capacity_compliance"]
+        == (validation["sensitivity"][0]["daily_capacity_compliance"])
+    )
+
+
 @pytest.mark.parametrize(
     ("arguments", "message"),
     [
         (["--mode", "scenario-shift", "--mc", "1"], "at least 2"),
         (["--mode", "scenario-shift", "--service-confidence", "0"], "service-confidence"),
         (["--mode", "scenario-shift", "--daily-intensity-cv", "-0.1"], "daily-intensity-cv"),
+        (
+            ["--mode", "scenario-shift", "--validation-daily-intensity-cv", "nan"],
+            "validation-daily-intensity-cv",
+        ),
+        (
+            ["--mode", "scenario-shift", "--validation-daily-intensity-cv", "-0.1"],
+            "validation-daily-intensity-cv",
+        ),
+        (
+            ["--mode", "scenario-shift", "--validation-daily-intensity-cv", "1e200"],
+            "validation-daily-intensity-cv",
+        ),
+        (
+            [
+                "--mode",
+                "scenario-shift",
+                "--validation-daily-intensity-cv",
+                "0.2",
+                "--validation-daily-intensity-cv",
+                "0.2",
+            ],
+            "values must be unique",
+        ),
+        (
+            ["--mode", "compare", "--validation-daily-intensity-cv", "0.35"],
+            "only be used",
+        ),
         (["--mode", "compare", "--daily-intensity-cv", "0.35"], "only be used"),
         (
             ["--mode", "scenario-shift", "--max-shortage-hours-per-day", "-1"],
