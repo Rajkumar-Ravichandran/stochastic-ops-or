@@ -417,7 +417,7 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     main(
         [
             "--days",
-            "1",
+            "2",
             "--seed",
             "5",
             "--mc",
@@ -448,11 +448,25 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
     assert report["planning"]["out_of_sample_guarantee"] is False
     assert report["validation"]["scenarios"] == 5
     assert report["validation"]["planning_validation_draws_disjoint"] is True
-    assert report["validation"]["daily_capacity_compliance"]["scenario_shift"]["trials"] == 5
+    assert report["validation"]["daily_capacity_compliance"]["scenario_shift"]["trials"] == 10
+    scenario_days = report["validation"]["daily_capacity_compliance_by_day"]["scenario_shift"]
+    assert [entry["day"] for entry in scenario_days] == [0, 1]
+    assert all(entry["trials"] == 5 for entry in scenario_days)
+    assert all("wilson_95" in entry for entry in scenario_days)
+    assert all("training_compliance_rate" in entry for entry in scenario_days)
+    assert all("validation_minus_training_percentage_points" in entry for entry in scenario_days)
+    assert all(
+        entry["validation_minus_training_percentage_points"]
+        == round((entry["passes"] / entry["trials"] - entry["training_compliance_rate"]) * 100, 2)
+        for entry in scenario_days
+    )
+    pooled = report["validation"]["daily_capacity_compliance"]["scenario_shift"]
+    assert sum(entry["passes"] for entry in scenario_days) == pooled["passes"]
+    assert sum(entry["trials"] for entry in scenario_days) == pooled["trials"]
     assert report["optimizers"]["scenario_shift"]["scenario_chance_constraint"]
     scenario_optimizer = report["optimizers"]["scenario_shift"]
     assert scenario_optimizer["solver_wall_time_seconds"] >= 0
-    assert len(scenario_optimizer["daily_solver_diagnostics"]) == 1
+    assert len(scenario_optimizer["daily_solver_diagnostics"]) == 2
     day_diagnostic = scenario_optimizer["daily_solver_diagnostics"][0]
     assert day_diagnostic["composite_objective_gap"] >= 0
     assert 0 <= day_diagnostic["composite_relative_gap"] <= 1

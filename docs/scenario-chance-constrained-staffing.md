@@ -53,10 +53,14 @@ To test within-day demand dependence, add `--daily-intensity-cv 0.35`. The
 coefficient must be finite and non-negative. A value of zero uses the default
 independent hourly Poisson model.
 
-The report includes contact-weighted service, daily capacity-compliance rates,
-Wilson intervals for the compliance rates, and paired bootstrap intervals for
-mean service differences. The bootstrap intervals condition on the fitted
-plans. They do not account for planning-sample variation.
+The report includes contact-weighted service, pooled daily capacity-compliance
+rates, and a per-day breakdown for every plan. For the scenario plan, each
+day-level validation result also shows its planning-sample compliance rate and
+the validation-minus-training difference in percentage points. This exposes
+day-specific generalization gaps that a pooled rate can hide. Wilson intervals
+describe validation sampling uncertainty. They do not certify future service.
+Paired bootstrap intervals for mean service differences condition on the
+fitted plans. They do not account for planning-sample variation.
 
 ## Interpretation and limits
 

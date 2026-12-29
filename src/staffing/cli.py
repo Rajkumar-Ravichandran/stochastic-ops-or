@@ -75,24 +75,28 @@ def _hourly_demand_coverage_rate(
     return float(np.mean(volume <= capacity))
 
 
-def _daily_capacity_compliance(
+def _daily_capacity_compliance_by_day(
     schedule,
     realized,
     *,
     max_shortage_hours_per_day: int,
     agents_per_contact: float = DEFAULT_AGENTS_PER_CONTACT,
-) -> list[bool]:
+) -> list[tuple[object, bool]]:
     required_agents = np.ceil(
         realized["realized_volume"].to_numpy(dtype=float) * agents_per_contact
     )
     under_capacity = schedule["agents"].to_numpy(dtype=int) < required_agents
     if "day" in schedule:
-        day_groups = schedule.groupby("day", sort=False, dropna=False).indices.values()
+        day_groups = schedule.groupby("day", sort=False, dropna=False).indices.items()
     else:
-        day_groups = [np.arange(len(schedule), dtype=int)]
+        day_groups = [(0, np.arange(len(schedule), dtype=int))]
     return [
-        int(under_capacity[np.asarray(positions, dtype=int)].sum()) <= max_shortage_hours_per_day
-        for positions in day_groups
+        (
+            day.item() if isinstance(day, np.generic) else day,
+            int(under_capacity[np.asarray(positions, dtype=int)].sum())
+            <= max_shortage_hours_per_day,
+        )
+        for day, positions in day_groups
     ]
 
 
@@ -401,6 +405,7 @@ def main(argv: list[str] | None = None) -> None:
         }
         service_levels = {name: [] for name in schedules}
         compliance = {name: [] for name in schedules}
+        compliance_by_day = {name: {} for name in schedules}
         paired_scenario_minus_expected = []
         paired_scenario_minus_hourly = []
         for validation_seed in validation_seeds:
@@ -413,13 +418,14 @@ def main(argv: list[str] | None = None) -> None:
                 service_levels[name].append(
                     simulate_service_level(schedule, realized)["service_level"]
                 )
-                compliance[name].extend(
-                    _daily_capacity_compliance(
-                        schedule,
-                        realized,
-                        max_shortage_hours_per_day=args.max_shortage_hours_per_day,
-                    )
+                day_results = _daily_capacity_compliance_by_day(
+                    schedule,
+                    realized,
+                    max_shortage_hours_per_day=args.max_shortage_hours_per_day,
                 )
+                for day, passed in day_results:
+                    compliance[name].append(passed)
+                    compliance_by_day[name].setdefault(day, []).append(passed)
             paired_scenario_minus_expected.append(
                 service_levels["scenario_shift"][-1] - service_levels["expected_shift"][-1]
             )
@@ -441,6 +447,23 @@ def main(argv: list[str] | None = None) -> None:
             }
             for offset, (name, values) in enumerate(service_levels.items())
         }
+        scenario_training_by_day = {
+            result["day"]: result["compliance_rate"]
+            for result in scenario_opt["scenario_chance_constraint"]["training_results_by_day"]
+        }
+        validation_by_day = {}
+        for name, day_results in compliance_by_day.items():
+            summaries = []
+            for day, outcomes in day_results.items():
+                summary = {"day": day, **_summarize_binary_outcomes(outcomes)}
+                if name == "scenario_shift":
+                    training_rate = scenario_training_by_day[day]
+                    summary["training_compliance_rate"] = training_rate
+                    summary["validation_minus_training_percentage_points"] = round(
+                        (sum(outcomes) / len(outcomes) - training_rate) * 100, 2
+                    )
+                summaries.append(summary)
+            validation_by_day[name] = summaries
         report = {
             "staffing_mode": "scenario-shift",
             "planning": {
@@ -465,6 +488,7 @@ def main(argv: list[str] | None = None) -> None:
                 "daily_capacity_compliance": {
                     name: _summarize_binary_outcomes(values) for name, values in compliance.items()
                 },
+                "daily_capacity_compliance_by_day": validation_by_day,
             },
             "agent_hours": {
                 "hourly": int(hourly_schedule["agents"].sum()),
