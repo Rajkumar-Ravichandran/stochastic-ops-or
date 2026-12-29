@@ -45,6 +45,21 @@ def _parse_shift_lengths(value: str) -> tuple[int, ...]:
     return lengths
 
 
+def _parse_daily_intensity_cv(value: str) -> float:
+    try:
+        coefficient = float(value)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError("daily intensity CV must be a number") from exc
+    if not math.isfinite(coefficient) or coefficient < 0:
+        raise argparse.ArgumentTypeError("daily intensity CV must be finite and non-negative")
+    if coefficient > 0:
+        variance = coefficient * coefficient
+        shape = 1.0 / variance
+        if not math.isfinite(variance) or variance == 0 or not math.isfinite(shape) or shape == 0:
+            raise argparse.ArgumentTypeError("daily intensity CV is outside the supported range")
+    return coefficient
+
+
 def _summarize_service_levels(levels: list[float]) -> dict[str, float]:
     ordered = sorted(levels)
     return {
@@ -98,6 +113,103 @@ def _daily_capacity_compliance_by_day(
         )
         for day, positions in day_groups
     ]
+
+
+def _evaluate_scenario_validation(
+    demand,
+    schedules,
+    *,
+    validation_seeds: list[int],
+    daily_intensity_cv: float,
+    planning_daily_intensity_cv: float,
+    planning_compliance_by_day: dict[object, float],
+    max_shortage_hours_per_day: int,
+    bootstrap_seed: int,
+) -> dict:
+    service_levels = {name: [] for name in schedules}
+    compliance = {name: [] for name in schedules}
+    compliance_by_day = {name: {} for name in schedules}
+    paired_scenario_minus_expected = []
+    paired_scenario_minus_hourly = []
+    for validation_seed in validation_seeds:
+        realized = simulate_realized(
+            demand,
+            seed=validation_seed,
+            daily_intensity_cv=daily_intensity_cv,
+        )
+        for name, schedule in schedules.items():
+            service_levels[name].append(simulate_service_level(schedule, realized)["service_level"])
+            day_results = _daily_capacity_compliance_by_day(
+                schedule,
+                realized,
+                max_shortage_hours_per_day=max_shortage_hours_per_day,
+            )
+            for day, passed in day_results:
+                compliance[name].append(passed)
+                compliance_by_day[name].setdefault(day, []).append(passed)
+        paired_scenario_minus_expected.append(
+            service_levels["scenario_shift"][-1] - service_levels["expected_shift"][-1]
+        )
+        paired_scenario_minus_hourly.append(
+            service_levels["scenario_shift"][-1] - service_levels["hourly"][-1]
+        )
+
+    service_summary = {
+        name: {
+            **_summarize_service_levels(values),
+            "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                values, seed=bootstrap_seed + offset
+            ),
+        }
+        for offset, (name, values) in enumerate(service_levels.items())
+    }
+    validation_by_day = {}
+    for name, day_results in compliance_by_day.items():
+        summaries = []
+        for day, outcomes in day_results.items():
+            summary = {"day": day, **_summarize_binary_outcomes(outcomes)}
+            if name == "scenario_shift":
+                training_rate = planning_compliance_by_day[day]
+                summary["training_compliance_rate"] = training_rate
+                summary["validation_minus_training_percentage_points"] = round(
+                    (sum(outcomes) / len(outcomes) - training_rate) * 100, 2
+                )
+            summaries.append(summary)
+        validation_by_day[name] = summaries
+    matched_model = daily_intensity_cv == planning_daily_intensity_cv
+    return {
+        "demand_model": (
+            "independent Poisson counts by hour"
+            if daily_intensity_cv == 0
+            else "Gamma-Poisson counts with shared daily intensity"
+        ),
+        "daily_intensity_cv": daily_intensity_cv,
+        "demand_model_matches_planning": matched_model,
+        "training_validation_difference_interpretation": (
+            "matched demand model; difference includes finite-sample variation in planning and validation"
+            if matched_model
+            else "different daily-intensity CV; difference includes model shift and finite-sample variation in planning and validation"
+        ),
+        "daily_capacity_compliance": {
+            name: _summarize_binary_outcomes(values) for name, values in compliance.items()
+        },
+        "daily_capacity_compliance_by_day": validation_by_day,
+        "service_level": service_summary,
+        "paired_service_level_difference": {
+            "scenario_minus_expected_shift": {
+                "mean": round(sum(paired_scenario_minus_expected) / len(validation_seeds), 4),
+                "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                    paired_scenario_minus_expected, seed=bootstrap_seed + 10
+                ),
+            },
+            "scenario_minus_hourly": {
+                "mean": round(sum(paired_scenario_minus_hourly) / len(validation_seeds), 4),
+                "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                    paired_scenario_minus_hourly, seed=bootstrap_seed + 11
+                ),
+            },
+        },
+    }
 
 
 def _summarize_binary_outcomes(values: list[bool]) -> dict[str, float | int]:
@@ -165,11 +277,22 @@ def main(argv: list[str] | None = None) -> None:
     )
     parser.add_argument(
         "--daily-intensity-cv",
-        type=float,
+        type=_parse_daily_intensity_cv,
         default=0.0,
         help=(
             "coefficient of variation for a shared daily demand multiplier in scenario-shift; "
             "0 keeps hourly Poisson draws independent"
+        ),
+    )
+    parser.add_argument(
+        "--validation-daily-intensity-cv",
+        type=_parse_daily_intensity_cv,
+        action="append",
+        default=None,
+        help=(
+            "validation-only coefficient for the shared daily demand multiplier; may be "
+            "repeated to evaluate a sensitivity grid using one fitted plan; defaults to "
+            "--daily-intensity-cv"
         ),
     )
     parser.add_argument(
@@ -190,6 +313,13 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--daily-intensity-cv must be finite and non-negative")
     if args.mode != "scenario-shift" and args.daily_intensity_cv != 0:
         parser.error("--daily-intensity-cv can only be used with --mode scenario-shift")
+    if args.validation_daily_intensity_cv is not None:
+        if args.mode != "scenario-shift":
+            parser.error(
+                "--validation-daily-intensity-cv can only be used with --mode scenario-shift"
+            )
+        if len(set(args.validation_daily_intensity_cv)) != len(args.validation_daily_intensity_cv):
+            parser.error("--validation-daily-intensity-cv values must be unique")
     if args.mode in ("quantile-shift", "scenario-shift"):
         if args.mc < 2:
             parser.error("--mc must be at least 2 for planning-mode validation")
@@ -403,67 +533,34 @@ def main(argv: list[str] | None = None) -> None:
             "expected_shift": expected_shift_schedule,
             "scenario_shift": scenario_schedule,
         }
-        service_levels = {name: [] for name in schedules}
-        compliance = {name: [] for name in schedules}
-        compliance_by_day = {name: {} for name in schedules}
-        paired_scenario_minus_expected = []
-        paired_scenario_minus_hourly = []
-        for validation_seed in validation_seeds:
-            realized = simulate_realized(
-                demand,
-                seed=validation_seed,
-                daily_intensity_cv=args.daily_intensity_cv,
-            )
-            for name, schedule in schedules.items():
-                service_levels[name].append(
-                    simulate_service_level(schedule, realized)["service_level"]
-                )
-                day_results = _daily_capacity_compliance_by_day(
-                    schedule,
-                    realized,
-                    max_shortage_hours_per_day=args.max_shortage_hours_per_day,
-                )
-                for day, passed in day_results:
-                    compliance[name].append(passed)
-                    compliance_by_day[name].setdefault(day, []).append(passed)
-            paired_scenario_minus_expected.append(
-                service_levels["scenario_shift"][-1] - service_levels["expected_shift"][-1]
-            )
-            paired_scenario_minus_hourly.append(
-                service_levels["scenario_shift"][-1] - service_levels["hourly"][-1]
-            )
-
         bootstrap_seed = int(
             np.random.SeedSequence([args.seed, args.mc, args.planning_mc]).generate_state(
                 1, dtype=np.uint32
             )[0]
         )
-        service_summary = {
-            name: {
-                **_summarize_service_levels(values),
-                "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
-                    values, seed=bootstrap_seed + offset
-                ),
-            }
-            for offset, (name, values) in enumerate(service_levels.items())
-        }
         scenario_training_by_day = {
             result["day"]: result["compliance_rate"]
             for result in scenario_opt["scenario_chance_constraint"]["training_results_by_day"]
         }
-        validation_by_day = {}
-        for name, day_results in compliance_by_day.items():
-            summaries = []
-            for day, outcomes in day_results.items():
-                summary = {"day": day, **_summarize_binary_outcomes(outcomes)}
-                if name == "scenario_shift":
-                    training_rate = scenario_training_by_day[day]
-                    summary["training_compliance_rate"] = training_rate
-                    summary["validation_minus_training_percentage_points"] = round(
-                        (sum(outcomes) / len(outcomes) - training_rate) * 100, 2
-                    )
-                summaries.append(summary)
-            validation_by_day[name] = summaries
+        validation_cv_values = (
+            args.validation_daily_intensity_cv
+            if args.validation_daily_intensity_cv is not None
+            else [args.daily_intensity_cv]
+        )
+        validation_sensitivity = [
+            _evaluate_scenario_validation(
+                demand,
+                schedules,
+                validation_seeds=validation_seeds,
+                daily_intensity_cv=cv,
+                planning_daily_intensity_cv=args.daily_intensity_cv,
+                planning_compliance_by_day=scenario_training_by_day,
+                max_shortage_hours_per_day=args.max_shortage_hours_per_day,
+                bootstrap_seed=bootstrap_seed,
+            )
+            for cv in validation_cv_values
+        ]
+        primary_validation = validation_sensitivity[0]
         report = {
             "staffing_mode": "scenario-shift",
             "planning": {
@@ -481,35 +578,38 @@ def main(argv: list[str] | None = None) -> None:
                 "out_of_sample_guarantee": False,
             },
             "validation": {
+                "validation_seed_ids_reused_across_cv_values": True,
+                "validation_draws_paired_across_cv_values": False,
+                "cross_cv_difference_inference": "descriptive; no paired interval is computed",
                 "scenarios": args.mc,
                 "seed_strategy": "independent NumPy SeedSequence child streams",
                 "seed_ids": validation_seeds,
                 "planning_validation_draws_disjoint": True,
-                "daily_capacity_compliance": {
-                    name: _summarize_binary_outcomes(values) for name, values in compliance.items()
-                },
-                "daily_capacity_compliance_by_day": validation_by_day,
+                "plans_fit_once_for_all_cv_values": True,
+                "primary_daily_intensity_cv": primary_validation["daily_intensity_cv"],
+                "demand_model": primary_validation["demand_model"],
+                "daily_intensity_cv": primary_validation["daily_intensity_cv"],
+                "demand_model_matches_planning": primary_validation[
+                    "demand_model_matches_planning"
+                ],
+                "training_validation_difference_interpretation": primary_validation[
+                    "training_validation_difference_interpretation"
+                ],
+                "daily_capacity_compliance": primary_validation["daily_capacity_compliance"],
+                "daily_capacity_compliance_by_day": primary_validation[
+                    "daily_capacity_compliance_by_day"
+                ],
+                "sensitivity": validation_sensitivity,
             },
             "agent_hours": {
                 "hourly": int(hourly_schedule["agents"].sum()),
                 "expected_shift": expected_shift_opt["agent_hours"],
                 "scenario_shift": scenario_opt["agent_hours"],
             },
-            "service_level": service_summary,
-            "paired_service_level_difference": {
-                "scenario_minus_expected_shift": {
-                    "mean": round(sum(paired_scenario_minus_expected) / args.mc, 4),
-                    "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
-                        paired_scenario_minus_expected, seed=bootstrap_seed + 10
-                    ),
-                },
-                "scenario_minus_hourly": {
-                    "mean": round(sum(paired_scenario_minus_hourly) / args.mc, 4),
-                    "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
-                        paired_scenario_minus_hourly, seed=bootstrap_seed + 11
-                    ),
-                },
-            },
+            "service_level": primary_validation["service_level"],
+            "paired_service_level_difference": primary_validation[
+                "paired_service_level_difference"
+            ],
             "optimizers": {
                 "hourly": hourly_opt,
                 "expected_shift": {
@@ -599,6 +699,7 @@ def main(argv: list[str] | None = None) -> None:
                 "service_confidence": args.service_confidence,
                 "max_shortage_hours_per_day": args.max_shortage_hours_per_day,
                 "daily_intensity_cv": args.daily_intensity_cv,
+                "validation_daily_intensity_cv": validation_cv_values,
             }
             if args.mode == "scenario-shift"
             else {}

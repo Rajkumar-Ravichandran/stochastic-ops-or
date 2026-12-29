@@ -32,6 +32,25 @@ The coefficient of variation is a user-selected assumption. This project has
 no observed data to calibrate it. Use the model for sensitivity analysis, not
 as evidence that real demand has this correlation.
 
+Planning and validation can use different daily intensity coefficients. For
+example, train with `--daily-intensity-cv 0.35` and validate with
+`--validation-daily-intensity-cv 0.70`. The validation override changes only
+the validation demand draws. It does not change the planning scenarios, their
+seed, the selected schedule, or the optimizer inputs. If the coefficients
+differ, the training-validation gap includes both sampling variation and
+model shift. The CV settings do not use common random numbers, so a difference
+between two settings is a distribution sensitivity result, not a paired
+scenario-by-scenario effect. The same validation seed IDs are reused for each
+coefficient, but the demand paths are not paired across models. Cross-CV
+differences are descriptive and have no paired interval. The report records
+both coefficients and the interpretation of the gap. Neither value is
+calibrated from real demand.
+Repeat `--validation-daily-intensity-cv` to evaluate a grid of coefficients in
+one command. The optimizer fits one schedule, then validates that same plan
+under each coefficient. Results appear in `validation.sensitivity`; the main
+validation summary uses the first coefficient in the list. Duplicate values
+are rejected.
+
 The CLI creates separate NumPy `SeedSequence` streams for the expected-volume
 curve, planning scenarios, and validation scenarios. It compares three plans
 on the same validation paths:

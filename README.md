@@ -109,8 +109,33 @@ independent Poisson hourly counts. For sensitivity analysis, set
 `--daily-intensity-cv` to a positive value to share a mean-one Gamma demand
 multiplier across hours in each day. This keeps hourly expected demand fixed
 while adding within-day correlation. The coefficient is an uncalibrated user
-assumption. The model still does not include forecast error, queue carryover,
-service times, staff availability, or operational recourse.
+assumption. Set `--validation-daily-intensity-cv` to test a different
+within-day correlation in validation while keeping the planning sample and
+schedule fixed. If omitted, validation uses the planning value. The report
+records both values and states when the training-validation difference also
+reflects a demand-model shift. The same validation seed IDs are reused across
+CV values, but demand paths are not paired across models. Cross-CV differences
+are descriptive and have no paired interval. This is a sensitivity test, not
+a forecast or future-service guarantee. The model still does not include forecast error,
+queue carryover, service times, staff availability, or operational recourse.
+
+Repeat the validation option to compare several assumptions against one fitted
+schedule:
+
+```bash
+staffing --mode scenario-shift --days 14 --seed 0 --planning-mc 1000 \
+  --service-confidence 0.95 --max-shortage-hours-per-day 1 \
+  --daily-intensity-cv 0.35 \
+  --validation-daily-intensity-cv 0.0 \
+  --validation-daily-intensity-cv 0.35 \
+  --validation-daily-intensity-cv 0.70 --mc 500 --shift-lengths 4,6,8
+```
+
+Each result is in `validation.sensitivity`. The main validation summary uses
+the first value. The plan is fitted once for the full grid.
+
+See the measured [validation correlation sensitivity grid](CASE_STUDY.md#validation-correlation-sensitivity-grid)
+for a seeded run and its limits.
 
 The optimizer section reports the CP-SAT status, proof flag, and solve time.
 Scenario mode also reports each day's composite objective bound and gap.
