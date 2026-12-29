@@ -3,7 +3,7 @@ name = "stochastic-ops-or"
 version = "0.1.0"
 description = "Staffing optimization under stochastic contact volume."
 readme = "README.md"
-requires-python = ">=3.11"
+requires-python = ">=3.14"
 license = { text = "MIT" }
 dependencies = [
   "numpy>=1.26",
@@ -28,7 +28,7 @@ packages = ["src/staffing"]
 
 [tool.ruff]
 line-length = 100
-target-version = "py311"
+target-version = "py314"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
