@@ -153,3 +153,26 @@ in weighted objective units, not agent-hours. Solve time varies between runs
 and machines.
 See [scenario-constrained staffing](docs/scenario-chance-constrained-staffing.md)
 for the exact constraint and interpretation.
+
+## Erlang C queue baseline
+
+The `erlang-c` mode gives a steady-state queueing estimate for one interval. It finds the
+smallest whole-agent count that meets both a service-level target and an occupancy cap:
+
+```bash
+staffing --mode erlang-c --calls-per-interval 100 --interval-minutes 30 \
+  --aht-seconds 180 --target-wait-seconds 20 \
+  --target-service-level 0.80 --max-occupancy 0.85
+```
+
+The report includes offered load, occupancy, the probability that an arriving contact waits,
+and the probability that service starts within the wait threshold. This is an analytic
+M/M/c estimate. It assumes Poisson arrivals, exponential service times, one shared FIFO
+queue, no abandonment, and a stationary interval. It does not model queue carryover, breaks,
+shrinkage, skill groups, or forecast error. It is a separate queueing baseline; it does not
+replace the simulation or shift-planning modes and is not a service guarantee.
+
+For offered load `A`, `c` agents, average handle time `H`, and wait threshold `T`, the
+service-level estimate is `1 - P(wait) * exp(-(c - A) * T / H)`, where `P(wait)` is the
+Erlang C delay probability. See the [WFM Labs Erlang C model](https://wiki.wfmlabs.org/wiki/Erlang_C)
+for the queue assumptions and limitations.

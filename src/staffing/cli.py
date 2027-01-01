@@ -16,6 +16,7 @@ from staffing.demand import (
     sample_paired_hourly_demand_scenarios,
     simulate_realized,
 )
+from staffing.erlang_c import minimum_agents_for_service_level
 from staffing.optimize import (
     DEFAULT_AGENTS_PER_CONTACT,
     simulate_service_level,
@@ -252,9 +253,12 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--mc", type=int, default=200, help="Monte Carlo replications")
     parser.add_argument(
         "--mode",
-        choices=("hourly", "shift", "compare", "quantile-shift", "scenario-shift"),
+        choices=("hourly", "shift", "compare", "quantile-shift", "scenario-shift", "erlang-c"),
         default="hourly",
-        help="hourly, expected shift, paired comparison, marginal quantile shift, or scenario-constrained shift",
+        help=(
+            "hourly, expected shift, paired comparison, marginal quantile shift, "
+            "scenario-constrained shift, or Erlang C queue baseline"
+        ),
     )
     parser.add_argument(
         "--shift-lengths",
@@ -312,6 +316,48 @@ def main(argv: list[str] | None = None) -> None:
         type=Path,
         help="optional JSON file for hourly coverage and chosen shift assignments",
     )
+    parser.add_argument(
+        "--calls-per-interval",
+        type=float,
+        default=100.0,
+        help="expected contacts offered during an Erlang C interval",
+    )
+    parser.add_argument(
+        "--interval-minutes",
+        type=float,
+        default=30.0,
+        help="duration of the Erlang C interval in minutes",
+    )
+    parser.add_argument(
+        "--aht-seconds",
+        type=float,
+        default=180.0,
+        help="mean service time per contact in seconds",
+    )
+    parser.add_argument(
+        "--target-wait-seconds",
+        type=float,
+        default=20.0,
+        help="service-level wait threshold in seconds",
+    )
+    parser.add_argument(
+        "--target-service-level",
+        type=float,
+        default=0.80,
+        help="minimum fraction of contacts served within the wait threshold",
+    )
+    parser.add_argument(
+        "--max-occupancy",
+        type=float,
+        default=0.85,
+        help="maximum offered-load-to-agent ratio, from 0 through less than 1",
+    )
+    parser.add_argument(
+        "--max-agents",
+        type=int,
+        default=500,
+        help="largest staffing level to search in Erlang C mode",
+    )
     args = parser.parse_args(argv)
     if args.mc <= 0:
         parser.error("--mc must be a positive integer")
@@ -321,6 +367,46 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--seed must be a non-negative integer")
     if args.max_agents_per_start < 0:
         parser.error("--max-agents-per-start must be a non-negative integer")
+    if args.mode == "erlang-c":
+        if args.schedule_out is not None:
+            parser.error("--schedule-out is not supported with --mode erlang-c")
+        try:
+            staffing = minimum_agents_for_service_level(
+                args.calls_per_interval,
+                args.interval_minutes * 60,
+                args.aht_seconds,
+                args.target_wait_seconds,
+                args.target_service_level,
+                max_occupancy=args.max_occupancy,
+                max_agents=args.max_agents,
+            )
+        except (TypeError, ValueError) as exc:
+            parser.error(str(exc))
+        report = {
+            "staffing_mode": "erlang-c",
+            "queue_model": "stationary M/M/c Erlang C",
+            "inputs": {
+                "calls_per_interval": args.calls_per_interval,
+                "interval_minutes": args.interval_minutes,
+                "aht_seconds": args.aht_seconds,
+                "target_wait_seconds": args.target_wait_seconds,
+                "target_service_level": args.target_service_level,
+                "max_occupancy": args.max_occupancy,
+                "max_agents": args.max_agents,
+            },
+            "staffing": staffing,
+            "assumptions": [
+                "Poisson arrivals at a constant rate within the interval",
+                "exponential service times with the supplied average handle time",
+                "one shared FIFO queue, no abandonment, and a steady-state interval",
+                "no queue carryover, breaks, shrinkage, skills, or forecast error",
+            ],
+            "interpretation": (
+                "analytic per-interval estimate; this is not a simulation or a future-service guarantee"
+            ),
+        }
+        print(json.dumps(report, indent=2))
+        return
     if not math.isfinite(args.daily_intensity_cv) or args.daily_intensity_cv < 0:
         parser.error("--daily-intensity-cv must be finite and non-negative")
     if args.mode != "scenario-shift" and args.daily_intensity_cv != 0:
