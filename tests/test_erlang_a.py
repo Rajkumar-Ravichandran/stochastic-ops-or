@@ -1,5 +1,6 @@
 import itertools
 import json
+import math
 
 import pytest
 
@@ -20,6 +21,14 @@ def test_no_agents_abandons_all_arrivals():
 
     assert result["probability_of_abandonment"] == 1
     assert result["mean_queue_length"] == pytest.approx(100 / 1800 * 120)
+
+
+def test_mm1_with_unit_service_and_patience_rates_matches_closed_form():
+    result = erlang_a_metrics(60, 60, 1, 1, 1)
+
+    assert result["probability_of_wait"] == pytest.approx(1 - 1 / math.e)
+    assert result["probability_of_abandonment"] == pytest.approx(1 / math.e)
+    assert result["mean_queue_length"] == pytest.approx(1 / math.e)
 
 
 def test_abandonment_and_wait_probability_fall_with_staffing():

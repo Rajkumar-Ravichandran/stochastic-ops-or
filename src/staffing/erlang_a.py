@@ -73,19 +73,20 @@ def erlang_a_metrics(
     # State n is the number of calls in service and in the waiting queue.
     # The death rate is min(n, c) * mu plus (n-c)^+ * theta.
     log_weights = [0.0]
+    maximum_log_weight = 0.0
     state = 0
-    tail_bound = math.inf
     while state < 100_000:
         next_state = state + 1
         departures = (
             min(next_state, agents) * service_rate + max(0, next_state - agents) * patience_rate
         )
-        log_weights.append(log_weights[-1] + math.log(arrival_rate) - math.log(departures))
+        next_log_weight = log_weights[-1] + math.log(arrival_rate) - math.log(departures)
+        log_weights.append(next_log_weight)
+        maximum_log_weight = max(maximum_log_weight, next_log_weight)
         state = next_state
         if state > agents:
             ratio = arrival_rate / (agents * service_rate + (state - agents + 1) * patience_rate)
-            maximum = max(log_weights)
-            last_scaled = math.exp(log_weights[-1] - maximum)
+            last_scaled = math.exp(log_weights[-1] - maximum_log_weight)
             if ratio < 1:
                 tail_bound = last_scaled * ratio / (1 - ratio)
                 if tail_bound <= 1e-13:
@@ -93,8 +94,7 @@ def erlang_a_metrics(
     else:
         raise ValueError("stationary distribution did not converge within 100000 states")
 
-    maximum = max(log_weights)
-    weights = [math.exp(weight - maximum) for weight in log_weights]
+    weights = [math.exp(weight - maximum_log_weight) for weight in log_weights]
     normalizer = math.fsum(weights)
     probabilities = [weight / normalizer for weight in weights]
     probability_of_wait = math.fsum(probabilities[agents:])
