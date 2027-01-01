@@ -113,10 +113,10 @@ assumption. Set `--validation-daily-intensity-cv` to test a different
 within-day correlation in validation while keeping the planning sample and
 schedule fixed. If omitted, validation uses the planning value. The report
 records both values and states when the training-validation difference also
-reflects a demand-model shift. The same validation seed IDs are reused across
-CV values, but demand paths are not paired across models. Cross-CV differences
-are descriptive and have no paired interval. This is a sensitivity test, not
-a forecast or future-service guarantee. The model still does not include forecast error,
+reflects a demand-model shift. A multi-value sensitivity grid uses common
+inverse-CDF quantiles to pair demand paths across CV values and reports paired
+bootstrap intervals. This is a sensitivity test, not a forecast or
+future-service guarantee. The model still does not include forecast error,
 queue carryover, service times, staff availability, or operational recourse.
 
 Repeat the validation option to compare several assumptions against one fitted
@@ -134,7 +134,15 @@ staffing --mode scenario-shift --days 14 --seed 0 --planning-mc 1000 \
 Each result is in `validation.sensitivity`. The main validation summary uses
 the first value. The plan is fitted once for the full grid.
 
-See the measured [validation correlation sensitivity grid](CASE_STUDY.md#validation-correlation-sensitivity-grid)
+When the grid has more than one CV, the sampler uses common inverse-CDF
+quantiles for the shared Gamma daily intensity and conditional Poisson counts.
+This pairs each scenario across CV values without changing each model's
+marginal distribution. The report gives paired bootstrap intervals for each
+plan's service-level difference from the first CV. The intervals condition on
+the fixed plan and synthetic model. A one-CV run keeps the independent
+SeedSequence validation draws.
+
+See the measured [paired validation correlation sensitivity grid](CASE_STUDY.md#paired-validation-correlation-sensitivity-grid)
 for a seeded run and its limits.
 
 The optimizer section reports the CP-SAT status, proof flag, and solve time.
