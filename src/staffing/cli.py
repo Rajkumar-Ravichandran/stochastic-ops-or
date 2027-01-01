@@ -16,7 +16,7 @@ from staffing.demand import (
     sample_paired_hourly_demand_scenarios,
     simulate_realized,
 )
-from staffing.erlang_c import minimum_agents_for_service_level
+from staffing.erlang_c import erlang_c_sensitivity, minimum_agents_for_service_level
 from staffing.optimize import (
     DEFAULT_AGENTS_PER_CONTACT,
     simulate_service_level,
@@ -358,6 +358,14 @@ def main(argv: list[str] | None = None) -> None:
         default=500,
         help="largest staffing level to search in Erlang C mode",
     )
+    parser.add_argument(
+        "--sensitivity-pct",
+        type=float,
+        help=(
+            "optional symmetric percent change for a 3x3 Erlang C sensitivity grid over call "
+            "volume and average handle time"
+        ),
+    )
     args = parser.parse_args(argv)
     if args.mc <= 0:
         parser.error("--mc must be a positive integer")
@@ -367,19 +375,41 @@ def main(argv: list[str] | None = None) -> None:
         parser.error("--seed must be a non-negative integer")
     if args.max_agents_per_start < 0:
         parser.error("--max-agents-per-start must be a non-negative integer")
+    if args.sensitivity_pct is not None and args.mode != "erlang-c":
+        parser.error("--sensitivity-pct can only be used with --mode erlang-c")
     if args.mode == "erlang-c":
         if args.schedule_out is not None:
             parser.error("--schedule-out is not supported with --mode erlang-c")
+        if args.sensitivity_pct is not None and (
+            not math.isfinite(args.sensitivity_pct) or not 0 < args.sensitivity_pct < 100
+        ):
+            parser.error("--sensitivity-pct must be finite and in the range (0, 100)")
         try:
-            staffing = minimum_agents_for_service_level(
-                args.calls_per_interval,
-                args.interval_minutes * 60,
-                args.aht_seconds,
-                args.target_wait_seconds,
-                args.target_service_level,
-                max_occupancy=args.max_occupancy,
-                max_agents=args.max_agents,
-            )
+            if args.sensitivity_pct is None:
+                staffing = minimum_agents_for_service_level(
+                    args.calls_per_interval,
+                    args.interval_minutes * 60,
+                    args.aht_seconds,
+                    args.target_wait_seconds,
+                    args.target_service_level,
+                    max_occupancy=args.max_occupancy,
+                    max_agents=args.max_agents,
+                )
+                sensitivity = None
+            else:
+                delta = args.sensitivity_pct / 100
+                sensitivity = erlang_c_sensitivity(
+                    args.calls_per_interval,
+                    args.interval_minutes * 60,
+                    args.aht_seconds,
+                    args.target_wait_seconds,
+                    args.target_service_level,
+                    volume_multipliers=(1 - delta, 1.0, 1 + delta),
+                    aht_multipliers=(1 - delta, 1.0, 1 + delta),
+                    max_occupancy=args.max_occupancy,
+                    max_agents=args.max_agents,
+                )
+                staffing = sensitivity["baseline"]
         except (TypeError, ValueError) as exc:
             parser.error(str(exc))
         report = {
@@ -405,6 +435,11 @@ def main(argv: list[str] | None = None) -> None:
                 "analytic per-interval estimate; this is not a simulation or a future-service guarantee"
             ),
         }
+        if sensitivity is not None:
+            report["sensitivity"] = {
+                "percent_each_input": args.sensitivity_pct,
+                **{key: value for key, value in sensitivity.items() if key != "baseline"},
+            }
         print(json.dumps(report, indent=2))
         return
     if not math.isfinite(args.daily_intensity_cv) or args.daily_intensity_cv < 0:
