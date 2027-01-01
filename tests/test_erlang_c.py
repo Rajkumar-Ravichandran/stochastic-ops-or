@@ -427,6 +427,5 @@ def test_cli_rejects_schedule_output_for_erlang_c(tmp_path):
     schedule_path = tmp_path / "schedule.json"
     with pytest.raises(SystemExit) as error:
         main(["--mode", "erlang-c", "--schedule-out", str(schedule_path)])
-
     assert error.value.code == 2
     assert not schedule_path.exists()
