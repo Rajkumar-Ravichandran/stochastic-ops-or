@@ -16,6 +16,7 @@ from staffing.demand import (
     sample_paired_hourly_demand_scenarios,
     simulate_realized,
 )
+from staffing.erlang_a import minimum_agents_for_abandonment
 from staffing.erlang_c import erlang_c_sensitivity, minimum_agents_for_service_level
 from staffing.optimize import (
     DEFAULT_AGENTS_PER_CONTACT,
@@ -253,7 +254,15 @@ def main(argv: list[str] | None = None) -> None:
     parser.add_argument("--mc", type=int, default=200, help="Monte Carlo replications")
     parser.add_argument(
         "--mode",
-        choices=("hourly", "shift", "compare", "quantile-shift", "scenario-shift", "erlang-c"),
+        choices=(
+            "hourly",
+            "shift",
+            "compare",
+            "quantile-shift",
+            "scenario-shift",
+            "erlang-c",
+            "erlang-a",
+        ),
         default="hourly",
         help=(
             "hourly, expected shift, paired comparison, marginal quantile shift, "
@@ -359,6 +368,18 @@ def main(argv: list[str] | None = None) -> None:
         help="largest staffing level to search in Erlang C mode",
     )
     parser.add_argument(
+        "--patience-seconds",
+        type=float,
+        default=180.0,
+        help="mean exponential caller patience for --mode erlang-a",
+    )
+    parser.add_argument(
+        "--target-abandonment",
+        type=float,
+        default=0.05,
+        help="maximum predicted abandonment probability for --mode erlang-a",
+    )
+    parser.add_argument(
         "--sensitivity-pct",
         type=float,
         help=(
@@ -441,6 +462,48 @@ def main(argv: list[str] | None = None) -> None:
                 **{key: value for key, value in sensitivity.items() if key != "baseline"},
             }
         print(json.dumps(report, indent=2))
+        return
+    if args.mode == "erlang-a":
+        if args.schedule_out is not None:
+            parser.error("--schedule-out is not supported with --mode erlang-a")
+        try:
+            staffing = minimum_agents_for_abandonment(
+                args.calls_per_interval,
+                args.interval_minutes * 60,
+                args.aht_seconds,
+                args.patience_seconds,
+                args.target_abandonment,
+                max_occupancy=args.max_occupancy,
+                max_agents=args.max_agents,
+            )
+        except (TypeError, ValueError) as exc:
+            parser.error(str(exc))
+        print(
+            json.dumps(
+                {
+                    "staffing_mode": "erlang-a",
+                    "queue_model": "stationary M/M/c+M Erlang A",
+                    "inputs": {
+                        "calls_per_interval": args.calls_per_interval,
+                        "interval_minutes": args.interval_minutes,
+                        "aht_seconds": args.aht_seconds,
+                        "patience_seconds": args.patience_seconds,
+                        "target_abandonment": args.target_abandonment,
+                        "max_occupancy": args.max_occupancy,
+                        "max_agents": args.max_agents,
+                    },
+                    "staffing": staffing,
+                    "assumptions": [
+                        "Poisson arrivals at a constant rate within the interval",
+                        "exponential service times and independent exponential caller patience",
+                        "one shared queue; each waiting caller may abandon independently",
+                        "stationary interval with no queue carryover, breaks, shrinkage, skills, or forecast error",
+                    ],
+                    "interpretation": "analytic steady-state estimate; not a simulation or a future-service guarantee",
+                },
+                indent=2,
+            )
+        )
         return
     if not math.isfinite(args.daily_intensity_cv) or args.daily_intensity_cv < 0:
         parser.error("--daily-intensity-cv must be finite and non-negative")

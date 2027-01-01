@@ -187,3 +187,25 @@ For offered load `A`, `c` agents, average handle time `H`, and wait threshold `T
 service-level estimate is `1 - P(wait) * exp(-(c - A) * T / H)`, where `P(wait)` is the
 Erlang C delay probability. See the [WFM Labs Erlang C model](https://wiki.wfmlabs.org/wiki/Erlang_C)
 for the queue assumptions and limitations.
+
+## Erlang A queue baseline with caller abandonment
+
+Use `erlang-a` when callers can abandon while they wait. The model uses a
+stationary M/M/c+M birth-death queue. It searches for the smallest agent count
+that meets both the abandonment limit and the occupancy cap:
+
+```bash
+staffing --mode erlang-a --calls-per-interval 100 --interval-minutes 30 \
+  --aht-seconds 180 --patience-seconds 120 \
+  --target-abandonment 0.05 --max-occupancy 0.85
+```
+
+The report includes the probability of waiting, predicted abandonment,
+occupancy, mean queue length, and mean time in queue. Waiting callers have
+independent exponential patience with the supplied mean. Arrivals are Poisson,
+service times are exponential, and all agents share one queue. The stationary
+state probabilities use a log-space recurrence and stop when a geometric bound
+on omitted tail mass is below `1e-13`. This is a steady-state estimate. It does
+not model time-varying arrivals, other patience distributions, queue carryover,
+breaks, shrinkage, skills, or forecast error. It is not a service guarantee.
+Erlang A is separate from the shift simulation and does not validate those plans.
