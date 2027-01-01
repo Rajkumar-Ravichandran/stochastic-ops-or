@@ -165,6 +165,17 @@ staffing --mode erlang-c --calls-per-interval 100 --interval-minutes 30 \
   --target-service-level 0.80 --max-occupancy 0.85
 ```
 
+Add a deterministic sensitivity grid for call volume and average handle time with
+`--sensitivity-pct 10`. This checks each input at -10%, baseline, and +10%, then reports
+all nine combinations, the staffing change from baseline, and whether each case meets both
+targets. These cases have no assigned probabilities and do not form a forecast interval. Cases
+that exceed `--max-agents` stay in the report as infeasible; when the queue is stable at the cap,
+the report also includes metrics at that cap. The grid still evaluates lower-load cases when the
+baseline exceeds the cap. A scaled input outside the finite numeric range is reported as
+unrepresentable and is not labeled feasible or infeasible. If the baseline cannot meet both
+targets within the cap, its staffing value and staffing deltas are null; the grid still reports
+each scenario that can be evaluated.
+
 The report includes offered load, occupancy, the probability that an arriving contact waits,
 and the probability that service starts within the wait threshold. This is an analytic
 M/M/c estimate. It assumes Poisson arrivals, exponential service times, one shared FIFO
