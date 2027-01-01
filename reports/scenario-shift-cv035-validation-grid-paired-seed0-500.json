@@ -1,0 +1,3018 @@
+{
+  "staffing_mode": "scenario-shift",
+  "planning": {
+    "demand_model": "Gamma-Poisson counts with shared daily intensity",
+    "daily_intensity_cv": 0.35,
+    "scenarios": 500,
+    "seed": 673228719,
+    "confidence_target": 0.95,
+    "max_shortage_hours_per_day": 1,
+    "constraint_scope": "per day, on the finite planning sample",
+    "out_of_sample_guarantee": false
+  },
+  "validation": {
+    "validation_draws_paired_across_cv_values": true,
+    "cross_cv_difference_inference": "paired bootstrap by shared inverse-CDF scenario paths, conditional on each fixed plan",
+    "scenarios": 500,
+    "seed_strategy": "per-scenario validation SeedSequence child streams; shared Gamma-intensity and conditional-Poisson uniforms across CV values",
+    "seed_ids": [
+      1961512366,
+      1663335698,
+      1902154619,
+      517123707,
+      2530644202,
+      1814378564,
+      3549675670,
+      210603915,
+      1659083777,
+      377567682,
+      3224354985,
+      2860858115,
+      1180919744,
+      64565700,
+      2585672567,
+      2246052924,
+      2206383669,
+      722874315,
+      751895037,
+      3377567919,
+      3687693524,
+      534883548,
+      1309579904,
+      1491454484,
+      188532040,
+      1966977937,
+      2898382444,
+      482812807,
+      2241595461,
+      64938828,
+      2687044839,
+      4160806624,
+      3445472575,
+      3125562332,
+      1087118426,
+      724011642,
+      1116273261,
+      2288634959,
+      398359544,
+      20122133,
+      1640878291,
+      3245726133,
+      4189340255,
+      2090811490,
+      4089941629,
+      1917237424,
+      1623971364,
+      963227859,
+      1422729877,
+      217383263,
+      3503858039,
+      3959278384,
+      1207877433,
+      1382288946,
+      1120294493,
+      1167657278,
+      2620988073,
+      2383595332,
+      1259691203,
+      1564245222,
+      2402161498,
+      2790045776,
+      2064373010,
+      3137202607,
+      2009744625,
+      1368425543,
+      341487529,
+      3815743202,
+      1457185345,
+      1590283930,
+      2402707383,
+      2663973099,
+      3382283099,
+      2612853991,
+      3870849343,
+      3843965355,
+      4024350217,
+      201640527,
+      3074842414,
+      2962146350,
+      457489991,
+      654303996,
+      279209302,
+      348549985,
+      1925788441,
+      3755048984,
+      1320497954,
+      4163360823,
+      4014881674,
+      443326494,
+      2596715926,
+      2724956257,
+      1494167779,
+      1269337308,
+      302560911,
+      4234288934,
+      2073710440,
+      3101308543,
+      3374977905,
+      1224141577,
+      4124723512,
+      4191442407,
+      3881867015,
+      1427727182,
+      1573380204,
+      1392207545,
+      660249850,
+      2156188147,
+      1425058152,
+      895599064,
+      1959280320,
+      3177279965,
+      3519655736,
+      2158576812,
+      941971566,
+      4057816876,
+      1130660579,
+      2655505063,
+      1159488696,
+      585330789,
+      3414008941,
+      1115008169,
+      1917322787,
+      2898597247,
+      2648766216,
+      507907868,
+      3069577346,
+      1561963536,
+      200964152,
+      368860310,
+      3343582827,
+      972604101,
+      4282746633,
+      1533443317,
+      1872334260,
+      3686840621,
+      2576822087,
+      3540733042,
+      3262762943,
+      1290499808,
+      1024546339,
+      1602407375,
+      1890655318,
+      134371841,
+      2065970056,
+      1700523901,
+      1408380994,
+      3560857715,
+      3631200496,
+      1433753393,
+      2362212920,
+      428219371,
+      372064703,
+      1073288634,
+      4232998976,
+      902325657,
+      2657816450,
+      3860751237,
+      3987620381,
+      1641450262,
+      2902600964,
+      2219197623,
+      249631174,
+      718191189,
+      2919181762,
+      1445754041,
+      2599432,
+      2906480846,
+      1234607385,
+      1017901116,
+      3068069669,
+      362642373,
+      19794945,
+      4259873739,
+      2954978266,
+      2823760829,
+      3307725956,
+      1268311094,
+      61256211,
+      2237404700,
+      371010843,
+      756993925,
+      1573853202,
+      4277689912,
+      605601035,
+      807061082,
+      1305331526,
+      3281492540,
+      2655418324,
+      149398532,
+      3070238231,
+      1360011766,
+      3754038469,
+      3182662190,
+      4078013544,
+      4158338512,
+      3460428521,
+      2855170273,
+      2710161511,
+      3356361344,
+      3813706313,
+      2877228687,
+      3364777820,
+      274655640,
+      752404497,
+      2128539342,
+      3823062518,
+      4262248810,
+      3128247113,
+      3573463625,
+      846255943,
+      388468500,
+      1460734048,
+      4006768022,
+      2865183810,
+      2065183843,
+      2076598416,
+      3769843374,
+      3034671503,
+      424618911,
+      247070932,
+      2942770240,
+      1008083679,
+      2282374094,
+      3330584666,
+      3863387890,
+      109220070,
+      3310450964,
+      2028311363,
+      2445572696,
+      3630716707,
+      937922223,
+      2057501909,
+      1903298916,
+      1315103568,
+      3574346945,
+      2221391491,
+      3151626431,
+      1524790781,
+      1824833586,
+      211219382,
+      2035629019,
+      4174257843,
+      3323771739,
+      46262962,
+      3706760909,
+      969703596,
+      3045005490,
+      4177770833,
+      491964404,
+      482335609,
+      3006748903,
+      660991104,
+      1406229694,
+      1672692209,
+      711027437,
+      1942956097,
+      1580259000,
+      3204671215,
+      1717617709,
+      1067510309,
+      911996071,
+      493902766,
+      3772126877,
+      1857950698,
+      1557673068,
+      4127578690,
+      3987414871,
+      2206178873,
+      3443875632,
+      3890045826,
+      312675598,
+      792104313,
+      3269015651,
+      2218448420,
+      3910251942,
+      3643383773,
+      1381261341,
+      4084327519,
+      4205717756,
+      617374686,
+      1887848722,
+      2209371652,
+      2276416392,
+      2653760333,
+      1201493808,
+      1260930102,
+      2096071917,
+      40720049,
+      2436099442,
+      2212778579,
+      1165404610,
+      960090481,
+      1222181745,
+      1364039251,
+      790824875,
+      3434684685,
+      1532064432,
+      1136097386,
+      857843827,
+      2875496756,
+      3659837254,
+      1187615059,
+      3761917193,
+      238727573,
+      1811414806,
+      4067756863,
+      3098010181,
+      4284510798,
+      742495381,
+      359237218,
+      1795031835,
+      1183670443,
+      1410070236,
+      39841537,
+      1267199626,
+      889053381,
+      9750014,
+      712733883,
+      121615793,
+      228371017,
+      1039055856,
+      163521808,
+      1336715071,
+      3287764779,
+      157431323,
+      1877907284,
+      683829078,
+      4177158370,
+      1399659447,
+      2438290346,
+      3996377416,
+      2535208872,
+      690478787,
+      1070828770,
+      1413853893,
+      3179415697,
+      4205940571,
+      4212136409,
+      34026321,
+      640593052,
+      266188158,
+      1297649274,
+      1693948378,
+      1563547305,
+      173482060,
+      2408061892,
+      717471733,
+      1141315833,
+      4187106775,
+      4110920954,
+      3046076506,
+      413517142,
+      4156955858,
+      1306822260,
+      1724677942,
+      3921670251,
+      2839368812,
+      3243921707,
+      1226660046,
+      1598122030,
+      160405632,
+      3796071818,
+      161552060,
+      3112698999,
+      750781580,
+      1018115805,
+      3663975047,
+      818678373,
+      130921174,
+      510178675,
+      2241675099,
+      2543841421,
+      3062484749,
+      2874147961,
+      1059962442,
+      2457973281,
+      1627299560,
+      2767781167,
+      3057829841,
+      847741033,
+      1044425982,
+      4039452510,
+      2581431711,
+      1745081288,
+      766471376,
+      1515085592,
+      1917701216,
+      2665930802,
+      3859918749,
+      827367337,
+      3253903273,
+      549602111,
+      1467104808,
+      2319325882,
+      3131023634,
+      440623462,
+      3169591251,
+      3287628435,
+      3602694559,
+      2026380715,
+      2614131635,
+      211593305,
+      3255990891,
+      2239346314,
+      1818658546,
+      218262953,
+      328989813,
+      2169178396,
+      2025611517,
+      1635568237,
+      2160541256,
+      3300924513,
+      1706007385,
+      2533665476,
+      1684572975,
+      1665479627,
+      4033899128,
+      2566281518,
+      3333586860,
+      3237389641,
+      4165604888,
+      2307254670,
+      507216455,
+      3935433600,
+      1786521421,
+      4001585903,
+      3004923918,
+      4076833170,
+      1527185927,
+      3690647582,
+      2470493574,
+      920935952,
+      3005771658,
+      2090266033,
+      2723111857,
+      1753194135,
+      4228489809,
+      50396640,
+      3740256911,
+      2600374313,
+      2395335226,
+      1184727903,
+      3628380829,
+      3477872079,
+      2859129837,
+      1529521684,
+      1389411093,
+      3577715065,
+      2509688795,
+      388373617,
+      159718320,
+      3947261045,
+      115141320,
+      3811765360,
+      2064185506,
+      3286447436,
+      1030626435,
+      3980226778,
+      3024607057,
+      1656305354,
+      2950892666,
+      1637734685,
+      197403393,
+      1057092065,
+      3257253774,
+      1032025550,
+      619247129,
+      602251282,
+      1682890348,
+      3307109365,
+      3173378177,
+      1185722745,
+      3925317092,
+      814708766,
+      3975024134,
+      4172410778,
+      173023308,
+      1016992498,
+      1800435622,
+      2276616357,
+      1809271856,
+      2256783505,
+      2551135691,
+      1923316341,
+      4065585899,
+      2379699237,
+      2198335734,
+      302896524,
+      1042571576,
+      2790887966,
+      399270275,
+      742725836,
+      3878248893,
+      3462618298,
+      2422598280,
+      2543736840,
+      2647085178,
+      2209414947,
+      780630998
+    ],
+    "planning_validation_draws_disjoint": true,
+    "plans_fit_once_for_all_cv_values": true,
+    "primary_daily_intensity_cv": 0.0,
+    "demand_model": "independent Poisson counts by hour",
+    "daily_intensity_cv": 0.0,
+    "demand_model_matches_planning": false,
+    "training_validation_difference_interpretation": "different daily-intensity CV; difference includes model shift and finite-sample variation in planning and validation",
+    "daily_capacity_compliance": {
+      "hourly": {
+        "passes": 0,
+        "trials": 7000,
+        "rate": 0.0,
+        "wilson_95": {
+          "low": 0.0,
+          "high": 0.0005
+        }
+      },
+      "expected_shift": {
+        "passes": 522,
+        "trials": 7000,
+        "rate": 0.0746,
+        "wilson_95": {
+          "low": 0.0686,
+          "high": 0.081
+        }
+      },
+      "scenario_shift": {
+        "passes": 7000,
+        "trials": 7000,
+        "rate": 1.0,
+        "wilson_95": {
+          "low": 0.9995,
+          "high": 1.0
+        }
+      }
+    },
+    "daily_capacity_compliance_by_day": {
+      "hourly": [
+        {
+          "day": 0,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 1,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 2,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 3,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 4,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 5,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 6,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 7,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 8,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 9,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 10,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 11,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 12,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        },
+        {
+          "day": 13,
+          "passes": 0,
+          "trials": 500,
+          "rate": 0.0,
+          "wilson_95": {
+            "low": 0.0,
+            "high": 0.0076
+          }
+        }
+      ],
+      "expected_shift": [
+        {
+          "day": 0,
+          "passes": 64,
+          "trials": 500,
+          "rate": 0.128,
+          "wilson_95": {
+            "low": 0.1015,
+            "high": 0.1601
+          }
+        },
+        {
+          "day": 1,
+          "passes": 34,
+          "trials": 500,
+          "rate": 0.068,
+          "wilson_95": {
+            "low": 0.0491,
+            "high": 0.0935
+          }
+        },
+        {
+          "day": 2,
+          "passes": 80,
+          "trials": 500,
+          "rate": 0.16,
+          "wilson_95": {
+            "low": 0.1305,
+            "high": 0.1947
+          }
+        },
+        {
+          "day": 3,
+          "passes": 55,
+          "trials": 500,
+          "rate": 0.11,
+          "wilson_95": {
+            "low": 0.0855,
+            "high": 0.1405
+          }
+        },
+        {
+          "day": 4,
+          "passes": 21,
+          "trials": 500,
+          "rate": 0.042,
+          "wilson_95": {
+            "low": 0.0276,
+            "high": 0.0634
+          }
+        },
+        {
+          "day": 5,
+          "passes": 64,
+          "trials": 500,
+          "rate": 0.128,
+          "wilson_95": {
+            "low": 0.1015,
+            "high": 0.1601
+          }
+        },
+        {
+          "day": 6,
+          "passes": 38,
+          "trials": 500,
+          "rate": 0.076,
+          "wilson_95": {
+            "low": 0.0559,
+            "high": 0.1026
+          }
+        },
+        {
+          "day": 7,
+          "passes": 26,
+          "trials": 500,
+          "rate": 0.052,
+          "wilson_95": {
+            "low": 0.0357,
+            "high": 0.0751
+          }
+        },
+        {
+          "day": 8,
+          "passes": 21,
+          "trials": 500,
+          "rate": 0.042,
+          "wilson_95": {
+            "low": 0.0276,
+            "high": 0.0634
+          }
+        },
+        {
+          "day": 9,
+          "passes": 26,
+          "trials": 500,
+          "rate": 0.052,
+          "wilson_95": {
+            "low": 0.0357,
+            "high": 0.0751
+          }
+        },
+        {
+          "day": 10,
+          "passes": 29,
+          "trials": 500,
+          "rate": 0.058,
+          "wilson_95": {
+            "low": 0.0407,
+            "high": 0.0821
+          }
+        },
+        {
+          "day": 11,
+          "passes": 30,
+          "trials": 500,
+          "rate": 0.06,
+          "wilson_95": {
+            "low": 0.0423,
+            "high": 0.0844
+          }
+        },
+        {
+          "day": 12,
+          "passes": 12,
+          "trials": 500,
+          "rate": 0.024,
+          "wilson_95": {
+            "low": 0.0138,
+            "high": 0.0415
+          }
+        },
+        {
+          "day": 13,
+          "passes": 22,
+          "trials": 500,
+          "rate": 0.044,
+          "wilson_95": {
+            "low": 0.0292,
+            "high": 0.0657
+          }
+        }
+      ],
+      "scenario_shift": [
+        {
+          "day": 0,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 1,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 2,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 3,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.952,
+          "validation_minus_training_percentage_points": 4.8
+        },
+        {
+          "day": 4,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 5,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 6,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 7,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 8,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 9,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 10,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 11,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 12,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        },
+        {
+          "day": 13,
+          "passes": 500,
+          "trials": 500,
+          "rate": 1.0,
+          "wilson_95": {
+            "low": 0.9924,
+            "high": 1.0
+          },
+          "training_compliance_rate": 0.95,
+          "validation_minus_training_percentage_points": 5.0
+        }
+      ]
+    },
+    "sensitivity": [
+      {
+        "demand_model": "independent Poisson counts by hour",
+        "daily_intensity_cv": 0.0,
+        "demand_model_matches_planning": false,
+        "training_validation_difference_interpretation": "different daily-intensity CV; difference includes model shift and finite-sample variation in planning and validation",
+        "daily_capacity_compliance": {
+          "hourly": {
+            "passes": 0,
+            "trials": 7000,
+            "rate": 0.0,
+            "wilson_95": {
+              "low": 0.0,
+              "high": 0.0005
+            }
+          },
+          "expected_shift": {
+            "passes": 522,
+            "trials": 7000,
+            "rate": 0.0746,
+            "wilson_95": {
+              "low": 0.0686,
+              "high": 0.081
+            }
+          },
+          "scenario_shift": {
+            "passes": 7000,
+            "trials": 7000,
+            "rate": 1.0,
+            "wilson_95": {
+              "low": 0.9995,
+              "high": 1.0
+            }
+          }
+        },
+        "daily_capacity_compliance_by_day": {
+          "hourly": [
+            {
+              "day": 0,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 1,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 2,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 3,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 4,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 5,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 6,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 7,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 8,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 9,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 10,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 11,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 12,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 13,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            }
+          ],
+          "expected_shift": [
+            {
+              "day": 0,
+              "passes": 64,
+              "trials": 500,
+              "rate": 0.128,
+              "wilson_95": {
+                "low": 0.1015,
+                "high": 0.1601
+              }
+            },
+            {
+              "day": 1,
+              "passes": 34,
+              "trials": 500,
+              "rate": 0.068,
+              "wilson_95": {
+                "low": 0.0491,
+                "high": 0.0935
+              }
+            },
+            {
+              "day": 2,
+              "passes": 80,
+              "trials": 500,
+              "rate": 0.16,
+              "wilson_95": {
+                "low": 0.1305,
+                "high": 0.1947
+              }
+            },
+            {
+              "day": 3,
+              "passes": 55,
+              "trials": 500,
+              "rate": 0.11,
+              "wilson_95": {
+                "low": 0.0855,
+                "high": 0.1405
+              }
+            },
+            {
+              "day": 4,
+              "passes": 21,
+              "trials": 500,
+              "rate": 0.042,
+              "wilson_95": {
+                "low": 0.0276,
+                "high": 0.0634
+              }
+            },
+            {
+              "day": 5,
+              "passes": 64,
+              "trials": 500,
+              "rate": 0.128,
+              "wilson_95": {
+                "low": 0.1015,
+                "high": 0.1601
+              }
+            },
+            {
+              "day": 6,
+              "passes": 38,
+              "trials": 500,
+              "rate": 0.076,
+              "wilson_95": {
+                "low": 0.0559,
+                "high": 0.1026
+              }
+            },
+            {
+              "day": 7,
+              "passes": 26,
+              "trials": 500,
+              "rate": 0.052,
+              "wilson_95": {
+                "low": 0.0357,
+                "high": 0.0751
+              }
+            },
+            {
+              "day": 8,
+              "passes": 21,
+              "trials": 500,
+              "rate": 0.042,
+              "wilson_95": {
+                "low": 0.0276,
+                "high": 0.0634
+              }
+            },
+            {
+              "day": 9,
+              "passes": 26,
+              "trials": 500,
+              "rate": 0.052,
+              "wilson_95": {
+                "low": 0.0357,
+                "high": 0.0751
+              }
+            },
+            {
+              "day": 10,
+              "passes": 29,
+              "trials": 500,
+              "rate": 0.058,
+              "wilson_95": {
+                "low": 0.0407,
+                "high": 0.0821
+              }
+            },
+            {
+              "day": 11,
+              "passes": 30,
+              "trials": 500,
+              "rate": 0.06,
+              "wilson_95": {
+                "low": 0.0423,
+                "high": 0.0844
+              }
+            },
+            {
+              "day": 12,
+              "passes": 12,
+              "trials": 500,
+              "rate": 0.024,
+              "wilson_95": {
+                "low": 0.0138,
+                "high": 0.0415
+              }
+            },
+            {
+              "day": 13,
+              "passes": 22,
+              "trials": 500,
+              "rate": 0.044,
+              "wilson_95": {
+                "low": 0.0292,
+                "high": 0.0657
+              }
+            }
+          ],
+          "scenario_shift": [
+            {
+              "day": 0,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 1,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 2,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 3,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.952,
+              "validation_minus_training_percentage_points": 4.8
+            },
+            {
+              "day": 4,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 5,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 6,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 7,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 8,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 9,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 10,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 11,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 12,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            },
+            {
+              "day": 13,
+              "passes": 500,
+              "trials": 500,
+              "rate": 1.0,
+              "wilson_95": {
+                "low": 0.9924,
+                "high": 1.0
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 5.0
+            }
+          ]
+        },
+        "service_level": {
+          "hourly": {
+            "mean": 0.9004,
+            "p05": 0.8924,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9,
+              "high": 0.9009
+            }
+          },
+          "expected_shift": {
+            "mean": 0.983,
+            "p05": 0.9784,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9828,
+              "high": 0.9832
+            }
+          },
+          "scenario_shift": {
+            "mean": 0.9903,
+            "p05": 0.9882,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9902,
+              "high": 0.9904
+            }
+          }
+        },
+        "paired_service_level_difference": {
+          "scenario_minus_expected_shift": {
+            "mean": 0.0073,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.007,
+              "high": 0.0075
+            }
+          },
+          "scenario_minus_hourly": {
+            "mean": 0.0899,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.0894,
+              "high": 0.0903
+            }
+          }
+        },
+        "paired_service_level_difference_from_primary": {
+          "baseline_daily_intensity_cv": 0.0,
+          "random_paths_paired": true,
+          "plans": {
+            "hourly": {
+              "mean": 0.0,
+              "mean_ci95_conditional_on_plan": {
+                "low": 0.0,
+                "high": 0.0
+              }
+            },
+            "expected_shift": {
+              "mean": 0.0,
+              "mean_ci95_conditional_on_plan": {
+                "low": 0.0,
+                "high": 0.0
+              }
+            },
+            "scenario_shift": {
+              "mean": 0.0,
+              "mean_ci95_conditional_on_plan": {
+                "low": 0.0,
+                "high": 0.0
+              }
+            }
+          }
+        }
+      },
+      {
+        "demand_model": "Gamma-Poisson counts with shared daily intensity",
+        "daily_intensity_cv": 0.35,
+        "demand_model_matches_planning": true,
+        "training_validation_difference_interpretation": "matched demand model; difference includes finite-sample variation in planning and validation",
+        "daily_capacity_compliance": {
+          "hourly": {
+            "passes": 483,
+            "trials": 7000,
+            "rate": 0.069,
+            "wilson_95": {
+              "low": 0.0633,
+              "high": 0.0752
+            }
+          },
+          "expected_shift": {
+            "passes": 3145,
+            "trials": 7000,
+            "rate": 0.4493,
+            "wilson_95": {
+              "low": 0.4377,
+              "high": 0.461
+            }
+          },
+          "scenario_shift": {
+            "passes": 6588,
+            "trials": 7000,
+            "rate": 0.9411,
+            "wilson_95": {
+              "low": 0.9354,
+              "high": 0.9464
+            }
+          }
+        },
+        "daily_capacity_compliance_by_day": {
+          "hourly": [
+            {
+              "day": 0,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 1,
+              "passes": 48,
+              "trials": 500,
+              "rate": 0.096,
+              "wilson_95": {
+                "low": 0.0732,
+                "high": 0.125
+              }
+            },
+            {
+              "day": 2,
+              "passes": 1,
+              "trials": 500,
+              "rate": 0.002,
+              "wilson_95": {
+                "low": 0.0004,
+                "high": 0.0112
+              }
+            },
+            {
+              "day": 3,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 4,
+              "passes": 7,
+              "trials": 500,
+              "rate": 0.014,
+              "wilson_95": {
+                "low": 0.0068,
+                "high": 0.0286
+              }
+            },
+            {
+              "day": 5,
+              "passes": 89,
+              "trials": 500,
+              "rate": 0.178,
+              "wilson_95": {
+                "low": 0.147,
+                "high": 0.2139
+              }
+            },
+            {
+              "day": 6,
+              "passes": 101,
+              "trials": 500,
+              "rate": 0.202,
+              "wilson_95": {
+                "low": 0.1691,
+                "high": 0.2394
+              }
+            },
+            {
+              "day": 7,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            },
+            {
+              "day": 8,
+              "passes": 32,
+              "trials": 500,
+              "rate": 0.064,
+              "wilson_95": {
+                "low": 0.0457,
+                "high": 0.089
+              }
+            },
+            {
+              "day": 9,
+              "passes": 102,
+              "trials": 500,
+              "rate": 0.204,
+              "wilson_95": {
+                "low": 0.171,
+                "high": 0.2415
+              }
+            },
+            {
+              "day": 10,
+              "passes": 6,
+              "trials": 500,
+              "rate": 0.012,
+              "wilson_95": {
+                "low": 0.0055,
+                "high": 0.0259
+              }
+            },
+            {
+              "day": 11,
+              "passes": 96,
+              "trials": 500,
+              "rate": 0.192,
+              "wilson_95": {
+                "low": 0.1599,
+                "high": 0.2288
+              }
+            },
+            {
+              "day": 12,
+              "passes": 1,
+              "trials": 500,
+              "rate": 0.002,
+              "wilson_95": {
+                "low": 0.0004,
+                "high": 0.0112
+              }
+            },
+            {
+              "day": 13,
+              "passes": 0,
+              "trials": 500,
+              "rate": 0.0,
+              "wilson_95": {
+                "low": 0.0,
+                "high": 0.0076
+              }
+            }
+          ],
+          "expected_shift": [
+            {
+              "day": 0,
+              "passes": 214,
+              "trials": 500,
+              "rate": 0.428,
+              "wilson_95": {
+                "low": 0.3853,
+                "high": 0.4718
+              }
+            },
+            {
+              "day": 1,
+              "passes": 223,
+              "trials": 500,
+              "rate": 0.446,
+              "wilson_95": {
+                "low": 0.403,
+                "high": 0.4898
+              }
+            },
+            {
+              "day": 2,
+              "passes": 248,
+              "trials": 500,
+              "rate": 0.496,
+              "wilson_95": {
+                "low": 0.4524,
+                "high": 0.5397
+              }
+            },
+            {
+              "day": 3,
+              "passes": 212,
+              "trials": 500,
+              "rate": 0.424,
+              "wilson_95": {
+                "low": 0.3814,
+                "high": 0.4677
+              }
+            },
+            {
+              "day": 4,
+              "passes": 217,
+              "trials": 500,
+              "rate": 0.434,
+              "wilson_95": {
+                "low": 0.3912,
+                "high": 0.4778
+              }
+            },
+            {
+              "day": 5,
+              "passes": 234,
+              "trials": 500,
+              "rate": 0.468,
+              "wilson_95": {
+                "low": 0.4247,
+                "high": 0.5118
+              }
+            },
+            {
+              "day": 6,
+              "passes": 241,
+              "trials": 500,
+              "rate": 0.482,
+              "wilson_95": {
+                "low": 0.4385,
+                "high": 0.5258
+              }
+            },
+            {
+              "day": 7,
+              "passes": 240,
+              "trials": 500,
+              "rate": 0.48,
+              "wilson_95": {
+                "low": 0.4365,
+                "high": 0.5238
+              }
+            },
+            {
+              "day": 8,
+              "passes": 209,
+              "trials": 500,
+              "rate": 0.418,
+              "wilson_95": {
+                "low": 0.3756,
+                "high": 0.4617
+              }
+            },
+            {
+              "day": 9,
+              "passes": 231,
+              "trials": 500,
+              "rate": 0.462,
+              "wilson_95": {
+                "low": 0.4188,
+                "high": 0.5058
+              }
+            },
+            {
+              "day": 10,
+              "passes": 221,
+              "trials": 500,
+              "rate": 0.442,
+              "wilson_95": {
+                "low": 0.3991,
+                "high": 0.4858
+              }
+            },
+            {
+              "day": 11,
+              "passes": 239,
+              "trials": 500,
+              "rate": 0.478,
+              "wilson_95": {
+                "low": 0.4346,
+                "high": 0.5218
+              }
+            },
+            {
+              "day": 12,
+              "passes": 196,
+              "trials": 500,
+              "rate": 0.392,
+              "wilson_95": {
+                "low": 0.3502,
+                "high": 0.4355
+              }
+            },
+            {
+              "day": 13,
+              "passes": 220,
+              "trials": 500,
+              "rate": 0.44,
+              "wilson_95": {
+                "low": 0.3971,
+                "high": 0.4838
+              }
+            }
+          ],
+          "scenario_shift": [
+            {
+              "day": 0,
+              "passes": 459,
+              "trials": 500,
+              "rate": 0.918,
+              "wilson_95": {
+                "low": 0.8906,
+                "high": 0.939
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -3.2
+            },
+            {
+              "day": 1,
+              "passes": 469,
+              "trials": 500,
+              "rate": 0.938,
+              "wilson_95": {
+                "low": 0.9133,
+                "high": 0.956
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -1.2
+            },
+            {
+              "day": 2,
+              "passes": 485,
+              "trials": 500,
+              "rate": 0.97,
+              "wilson_95": {
+                "low": 0.9511,
+                "high": 0.9817
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 2.0
+            },
+            {
+              "day": 3,
+              "passes": 469,
+              "trials": 500,
+              "rate": 0.938,
+              "wilson_95": {
+                "low": 0.9133,
+                "high": 0.956
+              },
+              "training_compliance_rate": 0.952,
+              "validation_minus_training_percentage_points": -1.4
+            },
+            {
+              "day": 4,
+              "passes": 472,
+              "trials": 500,
+              "rate": 0.944,
+              "wilson_95": {
+                "low": 0.9203,
+                "high": 0.961
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -0.6
+            },
+            {
+              "day": 5,
+              "passes": 467,
+              "trials": 500,
+              "rate": 0.934,
+              "wilson_95": {
+                "low": 0.9088,
+                "high": 0.9526
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -1.6
+            },
+            {
+              "day": 6,
+              "passes": 472,
+              "trials": 500,
+              "rate": 0.944,
+              "wilson_95": {
+                "low": 0.9203,
+                "high": 0.961
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -0.6
+            },
+            {
+              "day": 7,
+              "passes": 478,
+              "trials": 500,
+              "rate": 0.956,
+              "wilson_95": {
+                "low": 0.9343,
+                "high": 0.9708
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 0.6
+            },
+            {
+              "day": 8,
+              "passes": 467,
+              "trials": 500,
+              "rate": 0.934,
+              "wilson_95": {
+                "low": 0.9088,
+                "high": 0.9526
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -1.6
+            },
+            {
+              "day": 9,
+              "passes": 456,
+              "trials": 500,
+              "rate": 0.912,
+              "wilson_95": {
+                "low": 0.8839,
+                "high": 0.9338
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -3.8
+            },
+            {
+              "day": 10,
+              "passes": 474,
+              "trials": 500,
+              "rate": 0.948,
+              "wilson_95": {
+                "low": 0.9249,
+                "high": 0.9643
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -0.2
+            },
+            {
+              "day": 11,
+              "passes": 475,
+              "trials": 500,
+              "rate": 0.95,
+              "wilson_95": {
+                "low": 0.9272,
+                "high": 0.9659
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 0.0
+            },
+            {
+              "day": 12,
+              "passes": 465,
+              "trials": 500,
+              "rate": 0.93,
+              "wilson_95": {
+                "low": 0.9042,
+                "high": 0.9492
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -2.0
+            },
+            {
+              "day": 13,
+              "passes": 480,
+              "trials": 500,
+              "rate": 0.96,
+              "wilson_95": {
+                "low": 0.939,
+                "high": 0.974
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": 1.0
+            }
+          ]
+        },
+        "service_level": {
+          "hourly": {
+            "mean": 0.8207,
+            "p05": 0.7429,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.8166,
+              "high": 0.8249
+            }
+          },
+          "expected_shift": {
+            "mean": 0.9087,
+            "p05": 0.8429,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9054,
+              "high": 0.9119
+            }
+          },
+          "scenario_shift": {
+            "mean": 0.9854,
+            "p05": 0.969,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9846,
+              "high": 0.9861
+            }
+          }
+        },
+        "paired_service_level_difference": {
+          "scenario_minus_expected_shift": {
+            "mean": 0.0766,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.0737,
+              "high": 0.0796
+            }
+          },
+          "scenario_minus_hourly": {
+            "mean": 0.1647,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.1608,
+              "high": 0.1683
+            }
+          }
+        },
+        "paired_service_level_difference_from_primary": {
+          "baseline_daily_intensity_cv": 0.0,
+          "random_paths_paired": true,
+          "plans": {
+            "hourly": {
+              "mean": -0.0797,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.0838,
+                "high": -0.0757
+              }
+            },
+            "expected_shift": {
+              "mean": -0.0743,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.0775,
+                "high": -0.071
+              }
+            },
+            "scenario_shift": {
+              "mean": -0.0049,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.0057,
+                "high": -0.0042
+              }
+            }
+          }
+        }
+      },
+      {
+        "demand_model": "Gamma-Poisson counts with shared daily intensity",
+        "daily_intensity_cv": 0.7,
+        "demand_model_matches_planning": false,
+        "training_validation_difference_interpretation": "different daily-intensity CV; difference includes model shift and finite-sample variation in planning and validation",
+        "daily_capacity_compliance": {
+          "hourly": {
+            "passes": 1283,
+            "trials": 7000,
+            "rate": 0.1833,
+            "wilson_95": {
+              "low": 0.1744,
+              "high": 0.1925
+            }
+          },
+          "expected_shift": {
+            "passes": 3853,
+            "trials": 7000,
+            "rate": 0.5504,
+            "wilson_95": {
+              "low": 0.5388,
+              "high": 0.5621
+            }
+          },
+          "scenario_shift": {
+            "passes": 5855,
+            "trials": 7000,
+            "rate": 0.8364,
+            "wilson_95": {
+              "low": 0.8276,
+              "high": 0.8449
+            }
+          }
+        },
+        "daily_capacity_compliance_by_day": {
+          "hourly": [
+            {
+              "day": 0,
+              "passes": 10,
+              "trials": 500,
+              "rate": 0.02,
+              "wilson_95": {
+                "low": 0.0109,
+                "high": 0.0364
+              }
+            },
+            {
+              "day": 1,
+              "passes": 151,
+              "trials": 500,
+              "rate": 0.302,
+              "wilson_95": {
+                "low": 0.2634,
+                "high": 0.3436
+              }
+            },
+            {
+              "day": 2,
+              "passes": 30,
+              "trials": 500,
+              "rate": 0.06,
+              "wilson_95": {
+                "low": 0.0423,
+                "high": 0.0844
+              }
+            },
+            {
+              "day": 3,
+              "passes": 9,
+              "trials": 500,
+              "rate": 0.018,
+              "wilson_95": {
+                "low": 0.0095,
+                "high": 0.0339
+              }
+            },
+            {
+              "day": 4,
+              "passes": 51,
+              "trials": 500,
+              "rate": 0.102,
+              "wilson_95": {
+                "low": 0.0784,
+                "high": 0.1316
+              }
+            },
+            {
+              "day": 5,
+              "passes": 190,
+              "trials": 500,
+              "rate": 0.38,
+              "wilson_95": {
+                "low": 0.3385,
+                "high": 0.4233
+              }
+            },
+            {
+              "day": 6,
+              "passes": 203,
+              "trials": 500,
+              "rate": 0.406,
+              "wilson_95": {
+                "low": 0.3638,
+                "high": 0.4496
+              }
+            },
+            {
+              "day": 7,
+              "passes": 15,
+              "trials": 500,
+              "rate": 0.03,
+              "wilson_95": {
+                "low": 0.0183,
+                "high": 0.0489
+              }
+            },
+            {
+              "day": 8,
+              "passes": 126,
+              "trials": 500,
+              "rate": 0.252,
+              "wilson_95": {
+                "low": 0.2159,
+                "high": 0.2918
+              }
+            },
+            {
+              "day": 9,
+              "passes": 221,
+              "trials": 500,
+              "rate": 0.442,
+              "wilson_95": {
+                "low": 0.3991,
+                "high": 0.4858
+              }
+            },
+            {
+              "day": 10,
+              "passes": 46,
+              "trials": 500,
+              "rate": 0.092,
+              "wilson_95": {
+                "low": 0.0697,
+                "high": 0.1205
+              }
+            },
+            {
+              "day": 11,
+              "passes": 207,
+              "trials": 500,
+              "rate": 0.414,
+              "wilson_95": {
+                "low": 0.3716,
+                "high": 0.4577
+              }
+            },
+            {
+              "day": 12,
+              "passes": 10,
+              "trials": 500,
+              "rate": 0.02,
+              "wilson_95": {
+                "low": 0.0109,
+                "high": 0.0364
+              }
+            },
+            {
+              "day": 13,
+              "passes": 14,
+              "trials": 500,
+              "rate": 0.028,
+              "wilson_95": {
+                "low": 0.0168,
+                "high": 0.0464
+              }
+            }
+          ],
+          "expected_shift": [
+            {
+              "day": 0,
+              "passes": 261,
+              "trials": 500,
+              "rate": 0.522,
+              "wilson_95": {
+                "low": 0.4782,
+                "high": 0.5654
+              }
+            },
+            {
+              "day": 1,
+              "passes": 278,
+              "trials": 500,
+              "rate": 0.556,
+              "wilson_95": {
+                "low": 0.5122,
+                "high": 0.599
+              }
+            },
+            {
+              "day": 2,
+              "passes": 280,
+              "trials": 500,
+              "rate": 0.56,
+              "wilson_95": {
+                "low": 0.5162,
+                "high": 0.6029
+              }
+            },
+            {
+              "day": 3,
+              "passes": 262,
+              "trials": 500,
+              "rate": 0.524,
+              "wilson_95": {
+                "low": 0.4802,
+                "high": 0.5674
+              }
+            },
+            {
+              "day": 4,
+              "passes": 279,
+              "trials": 500,
+              "rate": 0.558,
+              "wilson_95": {
+                "low": 0.5142,
+                "high": 0.6009
+              }
+            },
+            {
+              "day": 5,
+              "passes": 279,
+              "trials": 500,
+              "rate": 0.558,
+              "wilson_95": {
+                "low": 0.5142,
+                "high": 0.6009
+              }
+            },
+            {
+              "day": 6,
+              "passes": 282,
+              "trials": 500,
+              "rate": 0.564,
+              "wilson_95": {
+                "low": 0.5202,
+                "high": 0.6068
+              }
+            },
+            {
+              "day": 7,
+              "passes": 285,
+              "trials": 500,
+              "rate": 0.57,
+              "wilson_95": {
+                "low": 0.5262,
+                "high": 0.6127
+              }
+            },
+            {
+              "day": 8,
+              "passes": 270,
+              "trials": 500,
+              "rate": 0.54,
+              "wilson_95": {
+                "low": 0.4962,
+                "high": 0.5832
+              }
+            },
+            {
+              "day": 9,
+              "passes": 278,
+              "trials": 500,
+              "rate": 0.556,
+              "wilson_95": {
+                "low": 0.5122,
+                "high": 0.599
+              }
+            },
+            {
+              "day": 10,
+              "passes": 274,
+              "trials": 500,
+              "rate": 0.548,
+              "wilson_95": {
+                "low": 0.5042,
+                "high": 0.5911
+              }
+            },
+            {
+              "day": 11,
+              "passes": 290,
+              "trials": 500,
+              "rate": 0.58,
+              "wilson_95": {
+                "low": 0.5363,
+                "high": 0.6225
+              }
+            },
+            {
+              "day": 12,
+              "passes": 260,
+              "trials": 500,
+              "rate": 0.52,
+              "wilson_95": {
+                "low": 0.4762,
+                "high": 0.5635
+              }
+            },
+            {
+              "day": 13,
+              "passes": 275,
+              "trials": 500,
+              "rate": 0.55,
+              "wilson_95": {
+                "low": 0.5062,
+                "high": 0.5931
+              }
+            }
+          ],
+          "scenario_shift": [
+            {
+              "day": 0,
+              "passes": 403,
+              "trials": 500,
+              "rate": 0.806,
+              "wilson_95": {
+                "low": 0.7691,
+                "high": 0.8383
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -14.4
+            },
+            {
+              "day": 1,
+              "passes": 412,
+              "trials": 500,
+              "rate": 0.824,
+              "wilson_95": {
+                "low": 0.7882,
+                "high": 0.8549
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -12.6
+            },
+            {
+              "day": 2,
+              "passes": 435,
+              "trials": 500,
+              "rate": 0.87,
+              "wilson_95": {
+                "low": 0.8377,
+                "high": 0.8967
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -8.0
+            },
+            {
+              "day": 3,
+              "passes": 405,
+              "trials": 500,
+              "rate": 0.81,
+              "wilson_95": {
+                "low": 0.7733,
+                "high": 0.842
+              },
+              "training_compliance_rate": 0.952,
+              "validation_minus_training_percentage_points": -14.2
+            },
+            {
+              "day": 4,
+              "passes": 428,
+              "trials": 500,
+              "rate": 0.856,
+              "wilson_95": {
+                "low": 0.8225,
+                "high": 0.8841
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -9.4
+            },
+            {
+              "day": 5,
+              "passes": 407,
+              "trials": 500,
+              "rate": 0.814,
+              "wilson_95": {
+                "low": 0.7775,
+                "high": 0.8457
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -13.6
+            },
+            {
+              "day": 6,
+              "passes": 424,
+              "trials": 500,
+              "rate": 0.848,
+              "wilson_95": {
+                "low": 0.8139,
+                "high": 0.8768
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -10.2
+            },
+            {
+              "day": 7,
+              "passes": 438,
+              "trials": 500,
+              "rate": 0.876,
+              "wilson_95": {
+                "low": 0.8442,
+                "high": 0.9021
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -7.4
+            },
+            {
+              "day": 8,
+              "passes": 410,
+              "trials": 500,
+              "rate": 0.82,
+              "wilson_95": {
+                "low": 0.7839,
+                "high": 0.8512
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -13.0
+            },
+            {
+              "day": 9,
+              "passes": 405,
+              "trials": 500,
+              "rate": 0.81,
+              "wilson_95": {
+                "low": 0.7733,
+                "high": 0.842
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -14.0
+            },
+            {
+              "day": 10,
+              "passes": 420,
+              "trials": 500,
+              "rate": 0.84,
+              "wilson_95": {
+                "low": 0.8053,
+                "high": 0.8695
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -11.0
+            },
+            {
+              "day": 11,
+              "passes": 435,
+              "trials": 500,
+              "rate": 0.87,
+              "wilson_95": {
+                "low": 0.8377,
+                "high": 0.8967
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -8.0
+            },
+            {
+              "day": 12,
+              "passes": 405,
+              "trials": 500,
+              "rate": 0.81,
+              "wilson_95": {
+                "low": 0.7733,
+                "high": 0.842
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -14.0
+            },
+            {
+              "day": 13,
+              "passes": 428,
+              "trials": 500,
+              "rate": 0.856,
+              "wilson_95": {
+                "low": 0.8225,
+                "high": 0.8841
+              },
+              "training_compliance_rate": 0.95,
+              "validation_minus_training_percentage_points": -9.4
+            }
+          ]
+        },
+        "service_level": {
+          "hourly": {
+            "mean": 0.7126,
+            "p05": 0.58,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.7052,
+              "high": 0.7204
+            }
+          },
+          "expected_shift": {
+            "mean": 0.7984,
+            "p05": 0.6649,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.791,
+              "high": 0.8055
+            }
+          },
+          "scenario_shift": {
+            "mean": 0.932,
+            "p05": 0.8331,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.9274,
+              "high": 0.9367
+            }
+          }
+        },
+        "paired_service_level_difference": {
+          "scenario_minus_expected_shift": {
+            "mean": 0.1336,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.1298,
+              "high": 0.1376
+            }
+          },
+          "scenario_minus_hourly": {
+            "mean": 0.2193,
+            "mean_ci95_conditional_on_plan": {
+              "low": 0.2146,
+              "high": 0.2239
+            }
+          }
+        },
+        "paired_service_level_difference_from_primary": {
+          "baseline_daily_intensity_cv": 0.0,
+          "random_paths_paired": true,
+          "plans": {
+            "hourly": {
+              "mean": -0.1878,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.1953,
+                "high": -0.1804
+              }
+            },
+            "expected_shift": {
+              "mean": -0.1846,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.1918,
+                "high": -0.1777
+              }
+            },
+            "scenario_shift": {
+              "mean": -0.0583,
+              "mean_ci95_conditional_on_plan": {
+                "low": -0.0632,
+                "high": -0.0535
+              }
+            }
+          }
+        }
+      }
+    ]
+  },
+  "agent_hours": {
+    "hourly": 1157,
+    "expected_shift": 1468,
+    "scenario_shift": 2412
+  },
+  "service_level": {
+    "hourly": {
+      "mean": 0.9004,
+      "p05": 0.8924,
+      "mean_ci95_conditional_on_plan": {
+        "low": 0.9,
+        "high": 0.9009
+      }
+    },
+    "expected_shift": {
+      "mean": 0.983,
+      "p05": 0.9784,
+      "mean_ci95_conditional_on_plan": {
+        "low": 0.9828,
+        "high": 0.9832
+      }
+    },
+    "scenario_shift": {
+      "mean": 0.9903,
+      "p05": 0.9882,
+      "mean_ci95_conditional_on_plan": {
+        "low": 0.9902,
+        "high": 0.9904
+      }
+    }
+  },
+  "paired_service_level_difference": {
+    "scenario_minus_expected_shift": {
+      "mean": 0.0073,
+      "mean_ci95_conditional_on_plan": {
+        "low": 0.007,
+        "high": 0.0075
+      }
+    },
+    "scenario_minus_hourly": {
+      "mean": 0.0899,
+      "mean_ci95_conditional_on_plan": {
+        "low": 0.0894,
+        "high": 0.0903
+      }
+    }
+  },
+  "optimizers": {
+    "hourly": {
+      "objective": 44888.32225631011,
+      "status": "Optimal",
+      "solver": "HiGHS"
+    },
+    "expected_shift": {
+      "status": "OPTIMAL",
+      "optimality_proven": true,
+      "solver": "CP-SAT",
+      "solver_wall_time_seconds": 0.061091,
+      "composite_objective_value": 24664079,
+      "composite_best_objective_bound": 24664079.0,
+      "composite_objective_gap": 0.0,
+      "composite_relative_gap": 0.0,
+      "agent_hours": 1468,
+      "shift_count": 211
+    },
+    "scenario_shift": {
+      "status": "FEASIBLE",
+      "optimality_proven": false,
+      "solver": "CP-SAT",
+      "solver_wall_time_seconds": 238.819619,
+      "daily_solver_diagnostics": [
+        {
+          "day": 0,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 18.800845,
+          "composite_objective_value": 189785,
+          "composite_best_objective_bound": 189785.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 1,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 9.584949,
+          "composite_objective_value": 196989,
+          "composite_best_objective_bound": 196989.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 2,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 17.771534,
+          "composite_objective_value": 216206,
+          "composite_best_objective_bound": 216206.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 3,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 11.082917,
+          "composite_objective_value": 204194,
+          "composite_best_objective_bound": 204194.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 4,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 23.196725,
+          "composite_objective_value": 216206,
+          "composite_best_objective_bound": 216206.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 5,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 18.806249,
+          "composite_objective_value": 209002,
+          "composite_best_objective_bound": 209002.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 6,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 12.669677,
+          "composite_objective_value": 223411,
+          "composite_best_objective_bound": 223411.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 7,
+          "status": "FEASIBLE",
+          "optimality_proven": false,
+          "solver_wall_time_seconds": 30.001642,
+          "composite_objective_value": 201792,
+          "composite_best_objective_bound": 52852.0,
+          "composite_objective_gap": 148940.0,
+          "composite_relative_gap": 0.73808674
+        },
+        {
+          "day": 8,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 13.506049,
+          "composite_objective_value": 192189,
+          "composite_best_objective_bound": 192189.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 9,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 12.437194,
+          "composite_objective_value": 211405,
+          "composite_best_objective_bound": 211405.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 10,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 20.472463,
+          "composite_objective_value": 206597,
+          "composite_best_objective_bound": 206597.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 11,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 20.403941,
+          "composite_objective_value": 213802,
+          "composite_best_objective_bound": 213802.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 12,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 17.544236,
+          "composite_objective_value": 209000,
+          "composite_best_objective_bound": 209000.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        },
+        {
+          "day": 13,
+          "status": "OPTIMAL",
+          "optimality_proven": true,
+          "solver_wall_time_seconds": 12.541198,
+          "composite_objective_value": 206597,
+          "composite_best_objective_bound": 206597.0,
+          "composite_objective_gap": 0.0,
+          "composite_relative_gap": 0.0
+        }
+      ],
+      "agent_hours": 2412,
+      "shift_count": 363,
+      "scenario_chance_constraint": {
+        "confidence_target": 0.95,
+        "scenarios": 500,
+        "allowed_failure_scenarios_per_day": 25,
+        "max_shortage_hours_per_day": 1,
+        "training_results_by_day": [
+          {
+            "day": 0,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 1,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 2,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 3,
+            "failure_scenarios": 24,
+            "compliance_rate": 0.952
+          },
+          {
+            "day": 4,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 5,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 6,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 7,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 8,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 9,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 10,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 11,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 12,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          },
+          {
+            "day": 13,
+            "failure_scenarios": 25,
+            "compliance_rate": 0.95
+          }
+        ]
+      }
+    }
+  },
+  "inputs": {
+    "days": 14,
+    "seed": 0,
+    "demand_seed": 3757552657,
+    "monte_carlo_runs": 500,
+    "mode": "scenario-shift",
+    "planning_scenarios": null,
+    "coverage_quantile": null,
+    "shift_lengths": [
+      4,
+      6,
+      8
+    ],
+    "max_agents_per_start": 50,
+    "agents_per_contact": 0.08,
+    "hourly_max_agents": 50,
+    "hourly_cost_per_agent_hour": 35.0,
+    "hourly_shortfall_cost_per_contact": 4.0,
+    "shift_solver_time_limit_seconds": 30.0,
+    "scenario_planning_scenarios": 500,
+    "service_confidence": 0.95,
+    "max_shortage_hours_per_day": 1,
+    "daily_intensity_cv": 0.35,
+    "validation_daily_intensity_cv": [
+      0.0,
+      0.35,
+      0.7
+    ]
+  }
+}

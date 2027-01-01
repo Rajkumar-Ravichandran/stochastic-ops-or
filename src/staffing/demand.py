@@ -6,6 +6,8 @@ import math
 
 import numpy as np
 import pandas as pd
+from scipy.stats import gamma as gamma_distribution
+from scipy.stats import poisson
 
 
 def generate_hourly_demand(
@@ -180,3 +182,78 @@ def sample_hourly_demand_scenarios(
         seed=seed,
         daily_intensity_cv=daily_intensity_cv,
     )
+
+
+def sample_paired_hourly_demand_scenarios(
+    demand: pd.DataFrame,
+    *,
+    scenario_seeds: list[int],
+    daily_intensity_cvs: list[float],
+) -> dict[float, np.ndarray]:
+    """Sample CV conditions with common daily and hourly quantiles.
+
+    Each CV uses the same independent uniforms for its Gamma daily intensity
+    and conditional Poisson counts. This preserves each condition's marginal
+    model and pairs scenario paths across CV values.
+    """
+    if not isinstance(demand, pd.DataFrame):
+        raise TypeError("demand must be a pandas DataFrame")
+    if "expected_volume" not in demand.columns or demand.empty:
+        raise ValueError("demand must contain at least one expected_volume row")
+    if not isinstance(scenario_seeds, list) or not scenario_seeds:
+        raise ValueError("scenario_seeds must be a non-empty list")
+    if any(
+        not isinstance(seed, int) or isinstance(seed, bool) or seed < 0 for seed in scenario_seeds
+    ):
+        raise ValueError("scenario seeds must be non-negative integers")
+    if len(set(scenario_seeds)) != len(scenario_seeds):
+        raise ValueError("scenario seeds must be unique")
+    if not isinstance(daily_intensity_cvs, list) or not daily_intensity_cvs:
+        raise ValueError("daily_intensity_cvs must be a non-empty list")
+
+    cvs = [float(value) for value in daily_intensity_cvs]
+    if len(set(cvs)) != len(cvs):
+        raise ValueError("daily_intensity_cvs must not contain duplicates")
+    parameters = {
+        cv: _daily_intensity_parameters(value)
+        for cv, value in zip(cvs, daily_intensity_cvs, strict=True)
+    }
+    expected = pd.to_numeric(demand["expected_volume"], errors="coerce")
+    means = expected.to_numpy(dtype=float)
+    if expected.isna().any() or not np.isfinite(means).all() or (means < 0).any():
+        raise ValueError("expected_volume must contain finite non-negative numbers")
+
+    day_positions = _day_positions(demand)
+    day_by_position = np.empty(len(demand), dtype=np.int64)
+    for day_index, positions in enumerate(day_positions):
+        day_by_position[positions] = day_index
+
+    scenarios = len(scenario_seeds)
+    intensity_uniforms = np.empty((scenarios, len(day_positions)), dtype=float)
+    count_uniforms = np.empty((scenarios, len(demand)), dtype=float)
+    for scenario_index, scenario_seed in enumerate(scenario_seeds):
+        rng = np.random.default_rng(scenario_seed)
+        intensity_uniforms[scenario_index] = rng.random(len(day_positions))
+        count_uniforms[scenario_index] = rng.random(len(demand))
+    intensity_uniforms = np.maximum(intensity_uniforms, np.nextafter(0.0, 1.0))
+    results: dict[float, np.ndarray] = {}
+    for cv in cvs:
+        parameters_for_cv = parameters[cv]
+        if parameters_for_cv is None:
+            intensity = np.ones((scenarios, len(day_positions)), dtype=float)
+        else:
+            shape, scale = parameters_for_cv
+            intensity = gamma_distribution.ppf(intensity_uniforms, a=shape, scale=scale)
+        with np.errstate(over="ignore", invalid="ignore"):
+            rates = means[None, :] * intensity[:, day_by_position]
+        if not np.isfinite(rates).all():
+            raise ValueError("daily intensity produced a non-finite Poisson rate")
+        counts = poisson.ppf(count_uniforms, mu=rates)
+        if (
+            not np.isfinite(counts).all()
+            or (counts < 0).any()
+            or (counts > np.iinfo(np.int64).max).any()
+        ):
+            raise ValueError("paired inverse-CDF sampling produced an invalid Poisson count")
+        results[cv] = counts.astype(np.int64)
+    return results

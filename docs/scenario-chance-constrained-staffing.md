@@ -40,10 +40,14 @@ seed, the selected schedule, or the optimizer inputs. If the coefficients
 differ, the training-validation gap includes both sampling variation and
 model shift. The CV settings do not use common random numbers, so a difference
 between two settings is a distribution sensitivity result, not a paired
-scenario-by-scenario effect. The same validation seed IDs are reused for each
-coefficient, but the demand paths are not paired across models. Cross-CV
-differences are descriptive and have no paired interval. The report records
-both coefficients and the interpretation of the gap. Neither value is
+scenario-by-scenario effect. When one command evaluates more than one CV, it
+uses common Gamma and Poisson quantiles across the CV values. This gives each
+condition the specified marginal distribution and pairs the scenario paths.
+The report includes paired bootstrap intervals for service-level differences
+from the first CV. These intervals condition on the one fitted plan and the
+chosen synthetic demand model. With one CV, the CLI keeps the independent
+SeedSequence validation draws and does not report a cross-CV interval. The
+report records the random-coupling method and seed. Neither CV value is
 calibrated from real demand.
 Repeat `--validation-daily-intensity-cv` to evaluate a grid of coefficients in
 one command. The optimizer fits one schedule, then validates that same plan

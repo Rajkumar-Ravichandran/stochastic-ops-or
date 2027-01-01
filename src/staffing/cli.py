@@ -13,6 +13,7 @@ from staffing.demand import (
     estimate_hourly_demand_quantile,
     generate_hourly_demand,
     sample_hourly_demand_scenarios,
+    sample_paired_hourly_demand_scenarios,
     simulate_realized,
 )
 from staffing.optimize import (
@@ -125,18 +126,28 @@ def _evaluate_scenario_validation(
     planning_compliance_by_day: dict[object, float],
     max_shortage_hours_per_day: int,
     bootstrap_seed: int,
+    realized_samples: np.ndarray | None = None,
 ) -> dict:
     service_levels = {name: [] for name in schedules}
     compliance = {name: [] for name in schedules}
     compliance_by_day = {name: {} for name in schedules}
     paired_scenario_minus_expected = []
     paired_scenario_minus_hourly = []
-    for validation_seed in validation_seeds:
-        realized = simulate_realized(
-            demand,
-            seed=validation_seed,
-            daily_intensity_cv=daily_intensity_cv,
-        )
+    if realized_samples is not None and realized_samples.shape != (
+        len(validation_seeds),
+        len(demand),
+    ):
+        raise ValueError("paired validation samples do not match the demand and seed counts")
+    for scenario_index, validation_seed in enumerate(validation_seeds):
+        if realized_samples is None:
+            realized = simulate_realized(
+                demand,
+                seed=validation_seed,
+                daily_intensity_cv=daily_intensity_cv,
+            )
+        else:
+            realized = demand.copy()
+            realized["realized_volume"] = realized_samples[scenario_index]
         for name, schedule in schedules.items():
             service_levels[name].append(simulate_service_level(schedule, realized)["service_level"])
             day_results = _daily_capacity_compliance_by_day(
@@ -195,6 +206,7 @@ def _evaluate_scenario_validation(
         },
         "daily_capacity_compliance_by_day": validation_by_day,
         "service_level": service_summary,
+        "_scenario_service_levels": service_levels,
         "paired_service_level_difference": {
             "scenario_minus_expected_shift": {
                 "mean": round(sum(paired_scenario_minus_expected) / len(validation_seeds), 4),
@@ -547,6 +559,16 @@ def main(argv: list[str] | None = None) -> None:
             if args.validation_daily_intensity_cv is not None
             else [args.daily_intensity_cv]
         )
+        paired_validation_draws = len(validation_cv_values) > 1
+        paired_samples = (
+            sample_paired_hourly_demand_scenarios(
+                demand,
+                scenario_seeds=validation_seeds,
+                daily_intensity_cvs=validation_cv_values,
+            )
+            if paired_validation_draws
+            else None
+        )
         validation_sensitivity = [
             _evaluate_scenario_validation(
                 demand,
@@ -557,9 +579,36 @@ def main(argv: list[str] | None = None) -> None:
                 planning_compliance_by_day=scenario_training_by_day,
                 max_shortage_hours_per_day=args.max_shortage_hours_per_day,
                 bootstrap_seed=bootstrap_seed,
+                realized_samples=(paired_samples[cv] if paired_samples is not None else None),
             )
             for cv in validation_cv_values
         ]
+        primary_scenario_service = validation_sensitivity[0]["_scenario_service_levels"]
+        for cv_index, result in enumerate(validation_sensitivity):
+            current_scenario_service = result.pop("_scenario_service_levels")
+            plan_differences = {}
+            for plan_index, plan_name in enumerate(schedules):
+                differences = [
+                    current - primary
+                    for current, primary in zip(
+                        current_scenario_service[plan_name],
+                        primary_scenario_service[plan_name],
+                        strict=True,
+                    )
+                ]
+                plan_differences[plan_name] = {
+                    "mean": round(float(np.mean(differences)), 4),
+                    "mean_ci95_conditional_on_plan": _bootstrap_mean_interval(
+                        differences,
+                        seed=bootstrap_seed + 100 + cv_index * len(schedules) + plan_index,
+                    ),
+                }
+            if paired_validation_draws:
+                result["paired_service_level_difference_from_primary"] = {
+                    "baseline_daily_intensity_cv": validation_cv_values[0],
+                    "random_paths_paired": True,
+                    "plans": plan_differences,
+                }
         primary_validation = validation_sensitivity[0]
         report = {
             "staffing_mode": "scenario-shift",
@@ -578,11 +627,18 @@ def main(argv: list[str] | None = None) -> None:
                 "out_of_sample_guarantee": False,
             },
             "validation": {
-                "validation_seed_ids_reused_across_cv_values": True,
-                "validation_draws_paired_across_cv_values": False,
-                "cross_cv_difference_inference": "descriptive; no paired interval is computed",
+                "validation_draws_paired_across_cv_values": paired_validation_draws,
+                "cross_cv_difference_inference": (
+                    "paired bootstrap by shared inverse-CDF scenario paths, conditional on each fixed plan"
+                    if paired_validation_draws
+                    else "not applicable; only one validation CV was evaluated"
+                ),
                 "scenarios": args.mc,
-                "seed_strategy": "independent NumPy SeedSequence child streams",
+                "seed_strategy": (
+                    "per-scenario validation SeedSequence child streams; shared Gamma-intensity and conditional-Poisson uniforms across CV values"
+                    if paired_validation_draws
+                    else "independent NumPy SeedSequence child streams"
+                ),
                 "seed_ids": validation_seeds,
                 "planning_validation_draws_disjoint": True,
                 "plans_fit_once_for_all_cv_values": True,

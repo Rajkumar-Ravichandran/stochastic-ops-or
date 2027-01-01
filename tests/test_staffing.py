@@ -2,11 +2,13 @@ import numpy as np
 import pandas as pd
 import pulp
 import pytest
+from scipy.stats import gamma, poisson
 
 from staffing.demand import (
     estimate_hourly_demand_quantile,
     generate_hourly_demand,
     sample_hourly_demand_scenarios,
+    sample_paired_hourly_demand_scenarios,
     simulate_realized,
 )
 from staffing.optimize import simulate_service_level, solve_staffing
@@ -44,6 +46,66 @@ def test_default_realized_demand_keeps_independent_poisson_draw_sequence() -> No
     actual = simulate_realized(demand, seed=17)
 
     np.testing.assert_array_equal(actual["realized_volume"].to_numpy(), expected)
+
+
+def test_paired_cv_sampler_uses_the_same_inverse_cdf_draws() -> None:
+    demand = pd.DataFrame(
+        {"day": [1, 0, 1], "expected_volume": [12.0, 8.0, 24.0]},
+        index=[5, 2, 9],
+    )
+    scenario_seeds = list(range(71, 103))
+    actual = sample_paired_hourly_demand_scenarios(
+        demand, scenario_seeds=scenario_seeds, daily_intensity_cvs=[0.0, 0.4]
+    )
+    repeated = sample_paired_hourly_demand_scenarios(
+        demand, scenario_seeds=scenario_seeds, daily_intensity_cvs=[0.0, 0.4]
+    )
+    assert actual.keys() == repeated.keys()
+    for cv in actual:
+        np.testing.assert_array_equal(actual[cv], repeated[cv])
+        assert actual[cv].shape == (len(scenario_seeds), len(demand))
+        assert np.issubdtype(actual[cv].dtype, np.integer)
+
+    intensity_uniforms = np.empty((len(scenario_seeds), 2))
+    count_uniforms = np.empty((len(scenario_seeds), len(demand)))
+    for index, scenario_seed in enumerate(scenario_seeds):
+        rng = np.random.default_rng(scenario_seed)
+        intensity_uniforms[index] = rng.random(2)
+        count_uniforms[index] = rng.random(len(demand))
+    intensity_uniforms = np.maximum(intensity_uniforms, np.nextafter(0.0, 1.0))
+    day_by_position = np.asarray([0, 1, 0])
+    shape, scale = 1 / 0.4**2, 0.4**2
+    multipliers = gamma.ppf(intensity_uniforms, a=shape, scale=scale)
+    expected = poisson.ppf(
+        count_uniforms,
+        mu=demand["expected_volume"].to_numpy()[None, :] * multipliers[:, day_by_position],
+    ).astype(np.int64)
+    np.testing.assert_array_equal(actual[0.4], expected)
+
+
+def test_paired_cv_sampler_preserves_gamma_poisson_day_correlation() -> None:
+    demand = pd.DataFrame({"day": [0, 0], "expected_volume": [10.0, 20.0]})
+    seed_sequences = np.random.SeedSequence(31).spawn(20_000)
+    scenario_seeds = [
+        int(sequence.generate_state(1, dtype=np.uint64)[0]) for sequence in seed_sequences
+    ]
+    samples = sample_paired_hourly_demand_scenarios(
+        demand, scenario_seeds=scenario_seeds, daily_intensity_cvs=[0.0, 0.5]
+    )[0.5]
+    covariance = float(np.cov(samples[:, 0], samples[:, 1], ddof=0)[0, 1])
+    assert covariance == pytest.approx(50.0, abs=4.5)
+
+
+def test_paired_cv_sampler_rejects_duplicate_coefficients_and_boolean_cv() -> None:
+    demand = pd.DataFrame({"expected_volume": [10.0]})
+    with pytest.raises(ValueError, match="must not contain duplicates"):
+        sample_paired_hourly_demand_scenarios(
+            demand, scenario_seeds=[1, 2], daily_intensity_cvs=[0.35, 0.35]
+        )
+    with pytest.raises(TypeError, match="daily_intensity_cv must be a number"):
+        sample_paired_hourly_demand_scenarios(
+            demand, scenario_seeds=[1, 2], daily_intensity_cvs=[True]
+        )
 
 
 def test_backlog_penalty_trades_off_against_staffing_cost() -> None:

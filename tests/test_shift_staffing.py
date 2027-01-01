@@ -453,10 +453,12 @@ def test_scenario_shift_cli_reports_independent_validation_and_schedule(capsys, 
         "includes model shift"
         in report["validation"]["training_validation_difference_interpretation"]
     )
-    assert report["validation"]["validation_seed_ids_reused_across_cv_values"] is True
     assert report["validation"]["validation_draws_paired_across_cv_values"] is False
     assert report["validation"]["plans_fit_once_for_all_cv_values"] is True
     assert len(report["validation"]["sensitivity"]) == 1
+    assert (
+        "paired_service_level_difference_from_primary" not in report["validation"]["sensitivity"][0]
+    )
     assert report["planning"]["constraint_scope"] == "per day, on the finite planning sample"
     assert report["planning"]["out_of_sample_guarantee"] is False
     assert report["validation"]["scenarios"] == 5
@@ -559,6 +561,10 @@ def test_validation_cv_grid_reuses_one_fit_and_reports_each_distribution(capsys)
     report = json.loads(capsys.readouterr().out)
     validation = report["validation"]
     assert validation["plans_fit_once_for_all_cv_values"] is True
+    assert validation["validation_draws_paired_across_cv_values"] is True
+    assert len(validation["seed_ids"]) == 6
+    assert validation["planning_validation_draws_disjoint"] is True
+    assert "paired bootstrap" in validation["cross_cv_difference_inference"]
     assert validation["primary_daily_intensity_cv"] == 0.0
     assert [entry["daily_intensity_cv"] for entry in validation["sensitivity"]] == [
         0.0,
@@ -578,6 +584,10 @@ def test_validation_cv_grid_reuses_one_fit_and_reports_each_distribution(capsys)
             for result in entry["daily_capacity_compliance_by_day"]["scenario_shift"]
         )
         assert "service_level" in entry
+        paired = entry["paired_service_level_difference_from_primary"]
+        assert paired["random_paths_paired"] is True
+        assert set(paired["plans"]) == {"hourly", "expected_shift", "scenario_shift"}
+        assert "mean_ci95_conditional_on_plan" in paired["plans"]["scenario_shift"]
     assert report["service_level"] == validation["sensitivity"][0]["service_level"]
     assert (
         validation["daily_capacity_compliance"]

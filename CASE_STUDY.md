@@ -104,29 +104,32 @@ establish a real-world demand effect. See the full [first run](reports/scenario-
 and [repeat run](reports/scenario-shift-gamma-cv035-seed0-1000-run2.json) for
 seeds, solver status, and validation details.
 
-## Validation correlation sensitivity grid
+## Paired validation correlation sensitivity grid
 
 This run fits one plan with daily intensity CV 0.35, then evaluates that fixed
 plan at three validation CV values. It uses 500 planning paths and 500
 validation paths per day over 14 synthetic days. The scenario plan uses 2,412
 agent-hours; the expected-demand shift plan uses 1,468. CP-SAT returned a
-feasible scenario plan and did not prove optimality. The validation seed IDs
-are reused, but demand paths are not paired across CV values.
+feasible scenario plan and did not prove optimality. The grid shares the same
+Gamma-intensity and conditional-Poisson uniforms across CV values. This keeps
+the demand models' marginal distributions and pairs each validation path.
 
-| Validation CV | Demand model matches planning | Scenario-plan daily capacity compliance (95% Wilson interval) | Mean contact service |
-| ---: | :---: | ---: | ---: |
-| 0.00 | No | 100.00% (99.95%–100.00%) | 0.9902 |
-| 0.35 | Yes | 94.16% (93.58%–94.68%) | 0.9855 |
-| 0.70 | No | 83.23% (82.34%–84.09%) | 0.9311 |
+| Validation CV | Matches planning | Scenario-plan daily capacity compliance (95% Wilson interval) | Mean contact service | Paired service difference from CV 0.00 (95% bootstrap interval) |
+| ---: | :---: | ---: | ---: | ---: |
+| 0.00 | No | 100.00% (99.95%–100.00%) | 0.9903 | 0.00 pp (0.00–0.00) |
+| 0.35 | Yes | 94.11% (93.54%–94.64%) | 0.9854 | −0.49 pp (−0.57 to −0.42) |
+| 0.70 | No | 83.64% (82.76%–84.49%) | 0.9320 | −5.83 pp (−6.32 to −5.35) |
 
 In this seeded simulation, higher validation correlation reduced daily
-capacity compliance and contact service for the same schedule. These are
-descriptive sensitivity results. There is no paired interval across CV values,
-and the CV values are assumptions without observed-data calibration. The
-scenario plan also costs 64.3% more agent-hours than the expected-demand shift
-baseline. This run does not establish that the extra cost is useful in a real
-operation. The full [validation grid report](reports/scenario-shift-cv035-validation-grid-seed0-500.json)
-records inputs, seed IDs, per-day outcomes, and solver status.
+capacity compliance and contact service for the same schedule. The paired
+bootstrap intervals condition on the one fitted plan and the synthetic demand
+model. They do not include planning-sample uncertainty. The CV values are
+assumptions without observed-data calibration. The scenario plan also costs
+64.3% more agent-hours than the expected-demand shift baseline. This run does
+not establish that the extra cost is useful in a real operation. The full
+[paired validation grid report](reports/scenario-shift-cv035-validation-grid-paired-seed0-500.json)
+records inputs, validation seed IDs, per-day outcomes, paired differences,
+and solver status.
 
 Reproduce the run with:
 
